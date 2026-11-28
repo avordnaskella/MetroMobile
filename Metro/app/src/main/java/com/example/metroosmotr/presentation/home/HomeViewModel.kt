@@ -21,10 +21,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-
+import com.example.metroosmotr.domain.usecase.SyncPendingDefectsUseCase
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val observeDefects: ObserveDefectsUseCase,
+    private val syncPendingDefects: SyncPendingDefectsUseCase,
     @ApplicationContext private val context: Context // Контекст для WorkManager
 ) : ViewModel() {
 
@@ -70,5 +71,28 @@ class HomeViewModel @Inject constructor(
             ExistingPeriodicWorkPolicy.KEEP, // Не создавать дубликаты
             syncRequest
         )
+    }
+    fun triggerManualSync(onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            println("DEBUG_SYNC: Запуск синхронизации...") // Это должно появиться в Logcat
+            _uiState.update { it.copy(isLoading = true) }
+
+            try {
+                // Вызываем UseCase напрямую
+                val result = syncPendingDefects()
+
+                if (result.isSuccess) {
+                    onResult("✅ Синхронизация успешна!")
+                } else {
+                    // Если ошибка, показываем её текст
+                    val errorMsg = result.exceptionOrNull()?.message ?: "Неизвестная ошибка"
+                    onResult("❌ Ошибка: $errorMsg")
+                }
+            } catch (e: Exception) {
+                onResult("❌ Исключение: ${e.message}")
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
     }
 }

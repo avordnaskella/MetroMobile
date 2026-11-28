@@ -1,5 +1,6 @@
 package com.example.metroosmotr.di
 
+import com.example.metroosmotr.data.remote.AuthInterceptor
 import com.example.metroosmotr.data.remote.MetroApiService
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import dagger.Module
@@ -9,12 +10,21 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
-@InstallIn(SingletonComponent::class) // <-- ОБЯЗАТЕЛЬНО
+@InstallIn(SingletonComponent::class)
 object NetworkModule {
+
+
+    private var token: String? = null
+
+    fun setToken(newToken: String?) {
+        token = newToken
+    }
 
     @Provides
     @Singleton
@@ -25,7 +35,17 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
-        return OkHttpClient.Builder().build()
+        val logging = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        }
+        return OkHttpClient.Builder()
+            // Теперь переменная token существует
+            .addInterceptor(AuthInterceptor { token })
+            .addInterceptor(logging)
+            .connectTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build()
     }
 
     @Provides
@@ -38,7 +58,6 @@ object NetworkModule {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
     }
-
 
     @Provides
     @Singleton

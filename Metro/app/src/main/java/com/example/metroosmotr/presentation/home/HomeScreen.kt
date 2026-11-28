@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun HomeScreen(
@@ -23,6 +25,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     Scaffold(
         bottomBar = { BottomNavBar(navController) },
@@ -70,6 +73,25 @@ fun HomeScreen(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) { Text("Новая неисправность", color = Color.White, fontSize = 16.sp) }
+
+            // Кнопка синхронизации
+            OutlinedButton(
+                onClick = {
+                    // Вызываем метод и показываем результат в тосте
+                    viewModel.triggerManualSync { message ->
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF4CAF50)),
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color(0xFF4CAF50))
+                } else {
+                    Text("🔄 Синхронизировать сейчас", color = Color(0xFF4CAF50), fontSize = 16.sp)
+                }
+            }
 
             OutlinedButton(
                 onClick = { navController.navigate("list") },
