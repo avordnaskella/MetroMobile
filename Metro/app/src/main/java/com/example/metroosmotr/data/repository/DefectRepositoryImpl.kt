@@ -40,7 +40,7 @@ class DefectRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateStatus(id: String, newStatus: DefectStatus) {
-        // TODO: Реализовать обновление статуса в DAO
+        dao.updateStatus(id, newStatus.name)
     }
 
     override suspend fun attachPhoto(id: String, photoPath: String) {

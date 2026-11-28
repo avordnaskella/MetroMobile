@@ -20,6 +20,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.example.metroosmotr.domain.model.Defect
 import com.example.metroosmotr.domain.model.Severity
+import androidx.compose.ui.text.style.TextAlign
+import com.example.metroosmotr.domain.model.DefectStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,11 +65,43 @@ fun DefectScreen(
 
                 Spacer(modifier = Modifier.weight(1f))
 
-                Button(
-                    onClick = { /* Смена статуса */ },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C))
-                ) { Text("Отметить устранённой") }
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                    // Если статус "Новая", показываем кнопку "В работу"
+                    if (d.status == DefectStatus.NEW) {
+                        Button(
+                            onClick = { viewModel.changeStatus(DefectStatus.IN_PROGRESS) },
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6A3FB5)), // Фиолетовый
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Взять в работу", color = Color.White, fontSize = 16.sp)
+                        }
+                    }
+
+                    // Если статус "В работе", показываем кнопку "Устранено"
+                    if (d.status == DefectStatus.IN_PROGRESS) {
+                        Button(
+                            onClick = { viewModel.changeStatus(DefectStatus.FIXED) },
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00695C)), // Зеленый
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Отметить устранённой", color = Color.White, fontSize = 16.sp)
+                        }
+                    }
+
+                    // Если уже устранено
+                    if (d.status == DefectStatus.FIXED) {
+                        Text(
+                            "Неисправность устранена",
+                            color = Color(0xFF00695C),
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
             }
         }
     }
