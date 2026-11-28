@@ -24,7 +24,7 @@ data class ShiftUiState(
 class ShiftViewModel @Inject constructor(
     observeActiveShift: ObserveActiveShiftUseCase,
     getShiftSummary: GetShiftSummaryUseCase,
-    private val shiftRepository: ShiftRepository // <-- Добавили
+    private val shiftRepository: ShiftRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ShiftUiState())
@@ -50,6 +50,20 @@ class ShiftViewModel @Inject constructor(
                 shiftRepository.closeShift(it.id)
                 onComplete() // Возвращаемся на главную
             }
+        }
+    }
+
+    fun startNewShift() {
+        viewModelScope.launch {
+            shiftRepository.startShift(
+                Shift(
+                    id = java.util.UUID.randomUUID().toString(),
+                    sectionName = "Перегон А — Б",
+                    startTime = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()),
+                    teamSize = 5,
+                    isActive = true
+                )
+            )
         }
     }
 }

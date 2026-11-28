@@ -19,7 +19,7 @@ interface MetroApiService {
     @POST("defects")
     suspend fun createDefect(@Body defect: DefectDto): DefectDto
 
-    // ДОБАВИЛИ МЕТОД ДЛЯ ЛОГИНА
+
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequestDto): TokenPairDto
 }

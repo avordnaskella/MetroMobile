@@ -17,6 +17,7 @@ class UserPreferences @Inject constructor(
 ) {
     companion object {
         val TOKEN_KEY = stringPreferencesKey("auth_token")
+        val SHIFT_NAME_KEY = stringPreferencesKey("shift_name")
     }
 
     // Читаем токен
@@ -34,6 +35,24 @@ class UserPreferences @Inject constructor(
     suspend fun clearToken() {
         context.dataStore.edit { prefs ->
             prefs.remove(TOKEN_KEY)
+        }
+    }
+
+    // Получаем название смены. Если пусто, значит смена закрыта.
+    val shiftName: Flow<String?> = context.dataStore.data
+        .map { prefs -> prefs[SHIFT_NAME_KEY] }
+
+    // Сохраняем смену (при открытии)
+    suspend fun saveShift(name: String) {
+        context.dataStore.edit { prefs ->
+            prefs[SHIFT_NAME_KEY] = name
+        }
+    }
+
+    // Удаляем смену (при закрытии)
+    suspend fun clearShift() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(SHIFT_NAME_KEY)
         }
     }
 }

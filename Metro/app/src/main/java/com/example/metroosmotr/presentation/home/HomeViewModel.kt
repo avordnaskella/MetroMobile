@@ -19,7 +19,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -36,63 +36,46 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
-        loadDefects()
-        loadShift()
+        loadCombinedData()
         startBackgroundSync()
     }
 
-    private fun loadDefects() {
+    private fun loadCombinedData() {
         viewModelScope.launch {
-            observeDefects().collect { defects ->
-                val unsynced = defects.count { it.status == DefectStatus.NEW }
-                val critical = defects.count { it.severity == Severity.CRITICAL }
-                _uiState.update {
-                    it.copy(isLoading = false, unsyncedCount = unsynced, criticalCount = critical)
+            // Объединяем поток неисправностей и поток смены
+            combine(observeDefects(), observeActiveShift()) { defects, shift ->
+                if (shift == null) {
+                    // Если смены нет - обнуляем статистику
+                    HomeUiState(
+                        currentShift = "Смена не открыта",
+                        unsyncedCount = 0,
+                        criticalCount = 0
+                    )
+                } else {
+                    // Если смена есть - считаем статистику
+                    HomeUiState(
+                        currentShift = shift.sectionName,
+                        unsyncedCount = defects.count { it.status == DefectStatus.NEW },
+                        criticalCount = defects.count { it.severity == Severity.CRITICAL }
+                    )
                 }
-            }
-        }
-    }
-
-    private fun loadShift() {
-        viewModelScope.launch {
-            observeActiveShift().collect { shift ->
-                _uiState.update { it.copy(currentShift = shift?.sectionName ?: "Смена не открыта") }
+            }.collect { newState ->
+                _uiState.value = newState
             }
         }
     }
 
     private fun startBackgroundSync() {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
-
-        val syncRequest = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
-            .setConstraints(constraints)
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "sync_defects",
-            ExistingPeriodicWorkPolicy.KEEP,
-            syncRequest
-        )
+        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val syncRequest = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).setConstraints(constraints).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync_defects", ExistingPeriodicWorkPolicy.KEEP, syncRequest)
     }
 
     fun triggerManualSync(onResult: (String) -> Unit) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                val result = syncPendingDefects()
-                if (result.isSuccess) {
-                    onResult("✅ Синхронизация успешна!")
-                } else {
-                    val errorMsg = result.exceptionOrNull()?.message ?: "Неизвестная ошибка"
-                    onResult("❌ Ошибка: $errorMsg")
-                }
-            } catch (e: Exception) {
-                onResult("❌ Исключение: ${e.message}")
-            } finally {
-                _uiState.update { it.copy(isLoading = false) }
-            }
+            val result = syncPendingDefects()
+            if (result.isSuccess) onResult("✅ Синхронизация успешна!")
+            else onResult("❌ Ошибка: ${result.exceptionOrNull()?.message}")
         }
     }
 }

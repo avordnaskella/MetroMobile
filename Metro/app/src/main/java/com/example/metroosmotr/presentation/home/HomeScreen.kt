@@ -68,7 +68,14 @@ fun HomeScreen(
             }
 
             Button(
-                onClick = onNavigateToCreate,
+                onClick = {
+                    if (uiState.currentShift != "Смена не открыта") {
+                        onNavigateToCreate()
+                    } else {
+                        Toast.makeText(context, "Сначала откройте смену!", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                // enabled = uiState.currentShift != "Смена не открыта", // <-- Если хочешь, чтобы кнопка просто была серой, оставь это. Но лучше показывать тост.
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
