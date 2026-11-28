@@ -52,12 +52,8 @@ fun AppNavHost() {
         composable(Screen.Shift.route) {
             ShiftScreen(
                 navController = navController,
-                onNavigateBack = { navController.popBackStack() },
-                onCloseShift = {
-                    navController.navigate(Screen.Home.route) {
-                        popUpTo(Screen.Home.route) { inclusive = true }
-                    }
-                }
+                onNavigateBack = { navController.popBackStack() }
+
             )
         }
     }

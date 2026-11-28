@@ -10,14 +10,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
+import com.example.metroosmotr.presentation.navigation.Screen
 import com.example.metroosmotr.presentation.utils.PdfExporter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,8 +29,9 @@ import com.example.metroosmotr.presentation.utils.PdfExporter
 fun ShiftScreen(
     navController: NavController,
     onNavigateBack: () -> Unit,
-    onCloseShift: () -> Unit
+    viewModel: ShiftViewModel = hiltViewModel()
 ) {
+    val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
     Scaffold(
@@ -85,17 +90,19 @@ fun ShiftScreen(
 
             // Кнопка Закрыть смену
             Button(
-                onClick = onCloseShift,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF1B4F9C),
-                    contentColor = Color.White // <-- Принудительно белый текст
-                ),
+                onClick = {
+                    viewModel.closeShift {
+                        // После закрытия возвращаемся на главную
+                        navController.navigate(Screen.Home.route) {
+                            popUpTo(Screen.Home.route) { inclusive = true }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Закрыть смену", fontSize = 16.sp)
+                Text("Закрыть смену", fontSize = 16.sp, color = Color.White)
             }
 
             // Кнопка Экспорт в PDF
