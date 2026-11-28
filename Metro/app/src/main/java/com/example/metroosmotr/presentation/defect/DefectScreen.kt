@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +39,12 @@ fun DefectScreen(
     Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF6F7F9))) {
         TopAppBar(
             title = { Text("Неисправность", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
-            navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.Default.ArrowBack, null) } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+            navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад") } },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.White,
+                titleContentColor = Color.Black,
+                navigationIconContentColor = Color.Black
+            )
         )
 
         defect?.let { d ->
@@ -57,7 +61,7 @@ fun DefectScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                Text("Расшатан болт крепления", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Расшатан болт крепления", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text("Участок: Перегон А — Б", fontSize = 16.sp, color = Color.Gray)
                 Text("Пикет: ${d.picket}", fontSize = 16.sp, color = Color.Gray)

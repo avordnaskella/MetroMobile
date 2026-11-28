@@ -101,8 +101,12 @@ fun ShiftScreen(
             // Кнопка Экспорт в PDF
             OutlinedButton(
                 onClick = {
-                    val file = PdfExporter.exportShiftSummary(context, 2, 5, 3)
-                    Toast.makeText(context, "PDF сохранен: ${file.name}", Toast.LENGTH_LONG).show()
+                    val uri = PdfExporter.exportShiftSummary(context, 2, 5, 3)
+                    if (uri != null) {
+                        Toast.makeText(context, "PDF сохранен в папку Загрузки", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(context, "Ошибка сохранения PDF", Toast.LENGTH_SHORT).show()
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
