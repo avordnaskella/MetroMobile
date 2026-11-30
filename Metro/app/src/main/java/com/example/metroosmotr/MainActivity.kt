@@ -17,8 +17,9 @@ import androidx.activity.enableEdgeToEdge
 import com.example.metroosmotr.presentation.navigation.AppNavHost
 import com.example.metroosmotr.presentation.ui.theme.MetroOsmotrTheme
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.fragment.app.FragmentActivity
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity :  FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

@@ -22,26 +22,35 @@ class LoginViewModel @Inject constructor(
         viewModelScope.launch {
             _error.value = null
 
-            // 1. Проверка на пустоту
             if (login.isBlank() || password.isBlank()) {
                 _error.value = "Введите логин и пароль"
                 return@launch
             }
 
-            // 2. Имитация запроса к серверу
-            kotlinx.coroutines.delay(1000)
+            kotlinx.coroutines.delay(500) // Имитация запроса
 
-            // 3. Проверка на "правильность" (для демо)
-            if (login == "ivanov" && password == "S3cret!pass") {
+            // ПРОВЕРКА РОЛЕЙ
+            val correctRole = when (login) {
+                "ivanov" -> "WORKER"
+                "petrov" -> "FOREMAN"
+                "sidorov" -> "DISPATCHER"
+                else -> null
+            }
+
+            if (correctRole == null) {
+                _error.value = "Пользователь не найден"
+            } else if (correctRole != role) {
+                _error.value = "У пользователя $login нет роли, которую вы выбрали"
+            } else {
+                // Успех
                 prefs.saveToken("dummy_token_for_demo")
                 prefs.saveRole(role)
                 onSuccess()
-            } else {
-                _error.value = "Неверный логин или пароль"
             }
         }
     }
 
+    // Биометрия пускает без пароля, но роль берет из выбранного списка
     fun loginWithBiometrics(role: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
             prefs.saveToken("biometric_token_for_demo")
