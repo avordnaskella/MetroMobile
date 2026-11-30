@@ -1,5 +1,7 @@
 package com.example.metroosmotr.presentation.home
 
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -7,16 +9,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
+import com.example.metroosmotr.presentation.navigation.BottomNavBar
 
 @Composable
 fun HomeScreen(
@@ -25,6 +28,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val userRole by viewModel.userRole.collectAsState()
     val context = LocalContext.current
 
     Scaffold(
@@ -32,13 +36,30 @@ fun HomeScreen(
         containerColor = Color(0xFFF6F7F9)
     ) { paddingValues ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Главная", fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            // Шапка с ролью
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Главная", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Surface(color = Color(0xFFD8E4F8), shape = RoundedCornerShape(16.dp)) {
+                    Text(
+                        text = when(userRole) {
+                            "WORKER" -> "Монтёр"
+                            "FOREMAN" -> "Бригадир"
+                            else -> "Диспетчер"
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        fontSize = 12.sp,
+                        color = Color(0xFF0B2A57),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
 
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFD8E4F8)),
@@ -67,50 +88,43 @@ fun HomeScreen(
                 }
             }
 
-            Button(
-                onClick = {
-                    if (uiState.currentShift != "Смена не открыта") {
-                        onNavigateToCreate()
-                    } else {
-                        Toast.makeText(context, "Сначала откройте смену!", Toast.LENGTH_SHORT).show()
-                    }
-                },
-                // enabled = uiState.currentShift != "Смена не открыта", // <-- Если хочешь, чтобы кнопка просто была серой, оставь это. Но лучше показывать тост.
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) { Text("Новая неисправность", color = Color.White, fontSize = 16.sp) }
+            // Кнопка создания (скрыта для Диспетчера)
+            if (userRole != "DISPATCHER") {
+                Button(
+                    onClick = {
+                        if (uiState.currentShift != "Смена не открыта") onNavigateToCreate()
+                        else Toast.makeText(context, "Сначала откройте смену!", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                ) { Text("Новая неисправность", color = Color.White, fontSize = 16.sp) }
+            }
 
-            // Кнопка синхронизации
-            OutlinedButton(
-                onClick = {
-                    // Вызываем метод и показываем результат в тосте
-                    viewModel.triggerManualSync { message ->
-                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                    }
-                },
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF4CAF50)),
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color(0xFF4CAF50))
-                } else {
-                    Text("🔄 Синхронизировать сейчас", color = Color(0xFF4CAF50), fontSize = 16.sp)
+            // Кнопка синхронизации (только для Бригадира и Диспетчера)
+            if (userRole == "FOREMAN" || userRole == "DISPATCHER") {
+                OutlinedButton(
+                    onClick = { viewModel.triggerManualSync { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() } },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(2.dp, Color(0xFF4CAF50)),
+                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                ) {
+                    if (uiState.isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color(0xFF4CAF50))
+                    else Text("🔄 Синхронизировать сейчас", color = Color(0xFF4CAF50), fontSize = 16.sp)
                 }
             }
 
             OutlinedButton(
                 onClick = { navController.navigate("list") },
                 shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF1B4F9C)),
+                border = BorderStroke(2.dp, Color(0xFF1B4F9C)),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) { Text("Список неисправностей", color = Color(0xFF1B4F9C), fontSize = 16.sp) }
 
             OutlinedButton(
                 onClick = { navController.navigate("shift") },
                 shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF1B4F9C)),
+                border = BorderStroke(2.dp, Color(0xFF1B4F9C)),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) { Text("Смена осмотра", color = Color(0xFF1B4F9C), fontSize = 16.sp) }
         }

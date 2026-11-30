@@ -2,7 +2,6 @@ package com.example.metroosmotr.presentation.shift
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +34,7 @@ fun ShiftScreen(
     viewModel: ShiftViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val userRole by viewModel.userRole.collectAsState()
     val context = LocalContext.current
 
     Scaffold(
@@ -54,23 +54,17 @@ fun ShiftScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (uiState.shift == null) {
-                // СМЕНА ЗАКРЫТА
                 Spacer(modifier = Modifier.height(48.dp))
                 Text("Смена закрыта", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                Text("Создание новых неисправностей недоступно без активной смены.", color = Color.Gray, textAlign = TextAlign.Center)
-
+                Text("Создание новых неисправностей недоступно.", color = Color.Gray, textAlign = TextAlign.Center)
                 Spacer(modifier = Modifier.height(24.dp))
-
                 Button(
                     onClick = { viewModel.startNewShift() },
                     modifier = Modifier.fillMaxWidth().height(56.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
                     shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Открыть новую смену", fontSize = 16.sp, color = Color.White)
-                }
+                ) { Text("Открыть новую смену", fontSize = 16.sp, color = Color.White) }
             } else {
-                // СМЕНА ОТКРЫТА
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFD8E4F8))) {
                     Column(modifier = Modifier.padding(16.dp).fillMaxWidth()) {
                         Text("Смена открыта", fontSize = 13.sp, color = Color(0xFF0B2A57))
@@ -98,20 +92,13 @@ fun ShiftScreen(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Button(
-                    onClick = {
-                        viewModel.closeShift {
-                            // Этот блок выполнится после закрытия смены
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.Home.route) { inclusive = true }
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Закрыть смену", fontSize = 16.sp, color = Color.White)
+                if (userRole == "FOREMAN") {
+                    Button(
+                        onClick = { viewModel.closeShift { navController.navigate(Screen.Home.route) { popUpTo(Screen.Home.route) { inclusive = true } } } },
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) { Text("Закрыть смену", fontSize = 16.sp, color = Color.White) }
                 }
 
                 OutlinedButton(
@@ -123,13 +110,13 @@ fun ShiftScreen(
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(2.dp, Color(0xFF1B4F9C)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF1B4F9C))
-                ) {
-                    Text("Экспорт сводки в PDF", fontSize = 16.sp)
-                }
+                ) { Text("Экспорт сводки в PDF", fontSize = 16.sp) }
             }
         }
     }
 }
+
+
 
 @Composable
 fun StatCard(value: String, label: String, bgColor: Color, textColor: Color, modifier: Modifier = Modifier) {

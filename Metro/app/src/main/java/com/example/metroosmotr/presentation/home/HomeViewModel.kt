@@ -8,6 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.metroosmotr.data.local.UserPreferences
 import com.example.metroosmotr.data.worker.SyncWorker
 import com.example.metroosmotr.domain.model.DefectStatus
 import com.example.metroosmotr.domain.model.Severity
@@ -29,39 +30,37 @@ class HomeViewModel @Inject constructor(
     private val observeDefects: ObserveDefectsUseCase,
     private val syncPendingDefects: SyncPendingDefectsUseCase,
     private val observeActiveShift: ObserveActiveShiftUseCase,
+    private val prefs: UserPreferences, // <-- Добавили
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    private val _userRole = MutableStateFlow("WORKER")
+    val userRole: StateFlow<String> = _userRole.asStateFlow()
+
     init {
         loadCombinedData()
         startBackgroundSync()
+        viewModelScope.launch {
+            prefs.userRole.collect { role -> _userRole.value = role }
+        }
     }
 
     private fun loadCombinedData() {
         viewModelScope.launch {
-            // Объединяем поток неисправностей и поток смены
             combine(observeDefects(), observeActiveShift()) { defects, shift ->
                 if (shift == null) {
-                    // Если смены нет - обнуляем статистику
-                    HomeUiState(
-                        currentShift = "Смена не открыта",
-                        unsyncedCount = 0,
-                        criticalCount = 0
-                    )
+                    HomeUiState(currentShift = "Смена не открыта", unsyncedCount = 0, criticalCount = 0)
                 } else {
-                    // Если смена есть - считаем статистику
                     HomeUiState(
                         currentShift = shift.sectionName,
                         unsyncedCount = defects.count { it.status == DefectStatus.NEW },
                         criticalCount = defects.count { it.severity == Severity.CRITICAL }
                     )
                 }
-            }.collect { newState ->
-                _uiState.value = newState
-            }
+            }.collect { newState -> _uiState.value = newState }
         }
     }
 
@@ -73,9 +72,11 @@ class HomeViewModel @Inject constructor(
 
     fun triggerManualSync(onResult: (String) -> Unit) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             val result = syncPendingDefects()
             if (result.isSuccess) onResult("✅ Синхронизация успешна!")
             else onResult("❌ Ошибка: ${result.exceptionOrNull()?.message}")
+            _uiState.value = _uiState.value.copy(isLoading = false)
         }
     }
 }
