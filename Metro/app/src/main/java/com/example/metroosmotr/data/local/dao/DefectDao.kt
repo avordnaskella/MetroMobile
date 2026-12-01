@@ -38,4 +38,6 @@ interface DefectDao {
 
     @Query("UPDATE defects SET status = :newStatus WHERE id = :id")
     suspend fun updateStatus(id: String, newStatus: String)
+
+    
 }

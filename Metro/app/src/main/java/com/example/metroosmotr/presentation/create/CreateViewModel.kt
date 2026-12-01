@@ -93,13 +93,27 @@ class CreateViewModel @Inject constructor(
 
             val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault()).format(Date())
 
-            // В реальном проекте тут нужно мапить выбранные строки в ID из БД
+            // Превращаем выбранные строки в ID (как в БД)
+            val catId = when (selectedCategory) {
+                "Рельсовое полотно" -> 1
+                "Крепления (болты, клеммы)" -> 2
+                "Земляное полотно" -> 3
+                "Конструкции тоннеля" -> 4
+                else -> 0
+            }
+            val tId = when (selectedType) {
+                "Расшатан болт" -> 1
+                "Трещина рельса" -> 2
+                "Просадка пути" -> 3
+                else -> 0
+            }
+
             val newDefect = Defect(
                 id = UUID.randomUUID().toString(),
                 sectionId = "a1b2c3d4-0000-4000-8000-000000000001",
                 trackId = "a1b2c3d4-0000-4000-8000-0000000000a1",
-                categoryId = 2,
-                typeId = 14,
+                categoryId = catId,
+                typeId = tId,
                 picket = picketInt,
                 severity = currentState.severity,
                 comment = currentState.comment,

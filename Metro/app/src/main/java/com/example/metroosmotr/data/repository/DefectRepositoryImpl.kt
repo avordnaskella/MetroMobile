@@ -78,4 +78,6 @@ class DefectRepositoryImpl @Inject constructor(
     override suspend fun markAsSynced(id: String) {
         dao.markAsSynced(id)
     }
+
+
 }

@@ -103,6 +103,20 @@ fun ListScreen(
 fun DefectCard(defect: Defect, onClick: () -> Unit) {
     val severityColor = when (defect.severity) {
         Severity.CRITICAL -> Color(0xFFC62828); Severity.MEDIUM -> Color(0xFFB26A00); Severity.LOW -> Color(0xFF2E7D32)
+
+    }
+    val categoryName = when (defect.categoryId) {
+        1 -> "Рельсовое полотно"
+        2 -> "Крепления"
+        3 -> "Земляное полотно"
+        4 -> "Конструкции тоннеля"
+        else -> "Другое"
+    }
+    val typeName = when (defect.typeId) {
+        1 -> "Расшатан болт"
+        2 -> "Трещина рельса"
+        3 -> "Просадка пути"
+        else -> "Неисправность"
     }
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp),
@@ -111,8 +125,8 @@ fun DefectCard(defect: Defect, onClick: () -> Unit) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(modifier = Modifier.width(6.dp).fillMaxHeight().background(severityColor))
             Column(modifier = Modifier.padding(16.dp)) {
-                Text("Расшатан болт крепления", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("Перегон А — Б · Путь 1 · ПК ${defect.picket}", fontSize = 13.sp, color = Color(0xFF4B5563))
+                Text(typeName, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Перегон А — Б · Путь 1 · ПК ${defect.picket} ($categoryName)", fontSize = 13.sp, color = Color(0xFF4B5563))
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Badge(when(defect.severity) { Severity.CRITICAL -> "Критическая"; Severity.MEDIUM -> "Средняя"; Severity.LOW -> "Низкая" }, severityColor.copy(alpha = 0.15f), severityColor)

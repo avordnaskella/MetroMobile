@@ -69,7 +69,7 @@ fun HomeScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Текущая смена", fontSize = 13.sp, color = Color(0xFF0B2A57))
                     Text(uiState.currentShift, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B2A57))
-                    Text("с 22:00 · бригада 5 чел.", fontSize = 14.sp, color = Color(0xFF0B2A57))
+                    Text("с ${uiState.shiftTime} · бригада ${uiState.shiftTeam} чел.", fontSize = 14.sp, color = Color(0xFF0B2A57))
                 }
             }
 

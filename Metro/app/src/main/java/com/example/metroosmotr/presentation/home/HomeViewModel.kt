@@ -30,7 +30,7 @@ class HomeViewModel @Inject constructor(
     private val observeDefects: ObserveDefectsUseCase,
     private val syncPendingDefects: SyncPendingDefectsUseCase,
     private val observeActiveShift: ObserveActiveShiftUseCase,
-    private val prefs: UserPreferences, // <-- Добавили
+    private val prefs: UserPreferences,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -52,10 +52,18 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             combine(observeDefects(), observeActiveShift()) { defects, shift ->
                 if (shift == null) {
-                    HomeUiState(currentShift = "Смена не открыта", unsyncedCount = 0, criticalCount = 0)
+                    HomeUiState(
+                        currentShift = "Смена не открыта",
+                        unsyncedCount = 0,
+                        criticalCount = 0,
+                        shiftTime = "--:--",
+                        shiftTeam = 0
+                    )
                 } else {
                     HomeUiState(
                         currentShift = shift.sectionName,
+                        shiftTime = shift.startTime, // <-- Берем реальное время
+                        shiftTeam = shift.teamSize,  // <-- Берем размер бригады
                         unsyncedCount = defects.count { it.status == DefectStatus.NEW },
                         criticalCount = defects.count { it.severity == Severity.CRITICAL }
                     )

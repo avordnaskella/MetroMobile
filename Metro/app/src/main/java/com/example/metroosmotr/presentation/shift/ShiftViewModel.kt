@@ -36,17 +36,17 @@ class ShiftViewModel @Inject constructor(
     val userRole: StateFlow<String> = _userRole.asStateFlow()
 
     init {
-        // 1. Получаем роль
+        // 1. Роль
         viewModelScope.launch {
             prefs.userRole.collect { role -> _userRole.value = role }
         }
-        // 2. Подписываемся на смену
+        // 2. Смена
         viewModelScope.launch {
             observeActiveShift().collect { shift ->
                 _uiState.update { it.copy(shift = shift) }
             }
         }
-        // 3. Подписываемся на сводку
+        // 3. Сводка
         viewModelScope.launch {
             getShiftSummary().collect { summary ->
                 _uiState.update { it.copy(summary = summary) }
