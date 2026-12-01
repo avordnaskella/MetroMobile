@@ -3,10 +3,12 @@ package com.example.metroosmotr.presentation.shift
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.metroosmotr.data.local.UserPreferences
+import com.example.metroosmotr.domain.model.Defect
 import com.example.metroosmotr.domain.model.Shift
 import com.example.metroosmotr.domain.repository.ShiftRepository
 import com.example.metroosmotr.domain.usecase.GetShiftSummaryUseCase
 import com.example.metroosmotr.domain.usecase.ObserveActiveShiftUseCase
+import com.example.metroosmotr.domain.usecase.ObserveDefectsUseCase
 import com.example.metroosmotr.domain.usecase.ShiftSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,12 +20,14 @@ import javax.inject.Inject
 
 data class ShiftUiState(
     val shift: Shift? = null,
-    val summary: ShiftSummary = ShiftSummary(0,0,0,0,0,0,0)
+    val summary: ShiftSummary = ShiftSummary(0,0,0,0,0,0,0),
+    val defects: List<Defect> = emptyList() // <-- Добавили список
 )
 
 @HiltViewModel
 class ShiftViewModel @Inject constructor(
     observeActiveShift: ObserveActiveShiftUseCase,
+    observeDefects: ObserveDefectsUseCase, // <-- Добавили
     getShiftSummary: GetShiftSummaryUseCase,
     private val prefs: UserPreferences,
     private val shiftRepository: ShiftRepository
@@ -36,20 +40,22 @@ class ShiftViewModel @Inject constructor(
     val userRole: StateFlow<String> = _userRole.asStateFlow()
 
     init {
-        // 1. Роль
         viewModelScope.launch {
             prefs.userRole.collect { role -> _userRole.value = role }
         }
-        // 2. Смена
         viewModelScope.launch {
             observeActiveShift().collect { shift ->
                 _uiState.update { it.copy(shift = shift) }
             }
         }
-        // 3. Сводка
         viewModelScope.launch {
             getShiftSummary().collect { summary ->
                 _uiState.update { it.copy(summary = summary) }
+            }
+        }
+        viewModelScope.launch {
+            observeDefects().collect { defects ->
+                _uiState.update { it.copy(defects = defects) }
             }
         }
     }

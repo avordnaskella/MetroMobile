@@ -24,7 +24,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
 import com.example.metroosmotr.presentation.navigation.Screen
-import com.example.metroosmotr.presentation.utils.PdfExporter
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,10 +103,17 @@ fun ShiftScreen(
 
                 OutlinedButton(
                     onClick = {
-                        val file = PdfExporter.exportShiftSummary(context, uiState.summary.criticalCount, uiState.summary.mediumCount, uiState.summary.lowCount)
-                        Toast.makeText(context, "PDF сохранен в Загрузки", Toast.LENGTH_LONG).show()
+                        val fileUri = PdfExporter.exportShiftSummary(
+                            context = context,
+                            shift = uiState.shift,
+                            summary = uiState.summary,
+                            defects = uiState.defects
+                        )
+                        if (fileUri != null) {
+                            Toast.makeText(context, "PDF сохранен в Загрузки", Toast.LENGTH_LONG).show()
+                        }
                     },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    modifier = Modifier.fillMaxWidth().height(56.dp), // <-- ВЕРНУЛИ РАЗМЕРЫ
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(2.dp, Color(0xFF1B4F9C)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF1B4F9C))
@@ -115,8 +122,6 @@ fun ShiftScreen(
         }
     }
 }
-
-
 
 @Composable
 fun StatCard(value: String, label: String, bgColor: Color, textColor: Color, modifier: Modifier = Modifier) {
