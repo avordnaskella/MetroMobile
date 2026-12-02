@@ -25,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +37,8 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.metroosmotr.domain.model.Severity
 import com.example.metroosmotr.presentation.utils.PhotoUtils
+import androidx.compose.ui.res.stringResource
+import com.example.metroosmotr.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,7 +97,7 @@ fun CreateScreen(
             .statusBarsPadding()
     ) {
         TopAppBar(
-            title = { Text("Новая неисправность", fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.new_defect_title), fontSize = 18.sp, fontWeight = FontWeight.Bold) },
             navigationIcon = {
                 IconButton(onClick = onNavigateBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
@@ -183,6 +188,7 @@ fun CreateScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Кнопка Камеры (ИСПРАВЛЕНО)
                 Box(
                     modifier = Modifier.size(72.dp).border(2.dp, Color(0xFF8A93A0), RoundedCornerShape(8.dp))
                         .clickable {
@@ -194,14 +200,20 @@ fun CreateScreen(
                             } else permissionLauncher.launch(Manifest.permission.CAMERA)
                         },
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Outlined.PhotoCamera, null, tint = Color(0xFF1B4F9C)) }
+                ) {
+                    Icon(Icons.Outlined.PhotoCamera, contentDescription = "Сделать фото", tint = Color(0xFF1B4F9C))
+                }
 
+                // Кнопка Галереи
                 Box(
                     modifier = Modifier.size(72.dp).border(2.dp, Color(0xFF8A93A0), RoundedCornerShape(8.dp))
                         .clickable { galleryLauncher.launch("image/*") },
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Outlined.Image, null, tint = Color(0xFF1B4F9C)) }
+                ) {
+                    Icon(Icons.Outlined.Image, contentDescription = "Выбрать из галереи", tint = Color(0xFF1B4F9C))
+                }
 
+                // Кнопка Фонарика
                 Box(
                     modifier = Modifier.size(72.dp)
                         .border(2.dp, if (isFlashlightOn) Color(0xFFFFC107) else Color(0xFF8A93A0), RoundedCornerShape(8.dp))
@@ -211,8 +223,11 @@ fun CreateScreen(
                             viewModel.toggleFlashlight(isFlashlightOn)
                         },
                     contentAlignment = Alignment.Center
-                ) { Text("🔦", fontSize = 24.sp) }
+                ) {
+                    Text("🔦", modifier = Modifier.semantics { contentDescription = "Включить фонарик" })
+                }
 
+                // Превью фото
                 if (currentPhotoUri != null) {
                     Box(modifier = Modifier.size(72.dp).background(Color(0xFFCBD2DC), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                         Text("Фото 1", fontSize = 12.sp, color = Color(0xFF4B5563))
@@ -253,7 +268,7 @@ fun CreateScreen(
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE8F0FE), contentColor = Color(0xFF1B4F9C)),
                 shape = RoundedCornerShape(8.dp)
-            ) { Text("📍 Получить GPS-координаты") }
+            ) { Text("🌍 Получить GPS-координаты") }
 
             // 12. Сохранить
             Button(
@@ -270,7 +285,7 @@ fun CreateScreen(
     }
 }
 
-// --- Вспомогательные компоненты (ТОЛЬКО ОДНА ВЕРСИЯ КАЖДОГО) ---
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -292,7 +307,7 @@ fun DropdownField(
             readOnly = true,
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(),
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedContainerColor = Color.White,
                 focusedContainerColor = Color.White,

@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">MetroOsmotr</string>
+    <string name="main_title">Главная</string>
+    <string name="list_title">Неисправности</string>
+    <string name="shift_title">Смена осмотра</string>
+    <string name="new_defect_title">Новая неисправность</string>
+    <string name="btn_new_defect">Новая неисправность</string>
+    <string name="btn_sync">Синхронизировать сейчас</string>
 </resources>

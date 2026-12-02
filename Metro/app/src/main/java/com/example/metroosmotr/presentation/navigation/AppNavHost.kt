@@ -1,5 +1,6 @@
 package com.example.metroosmotr.presentation.navigation
 
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -14,7 +15,7 @@ import com.example.metroosmotr.presentation.login.LoginScreen
 import com.example.metroosmotr.presentation.shift.ShiftScreen
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost( windowSizeClass: WindowSizeClass? = null) {
     val navController = rememberNavController()
 
     NavHost(navController = navController, startDestination = Screen.Login.route) {

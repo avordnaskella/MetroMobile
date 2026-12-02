@@ -18,14 +18,18 @@ import com.example.metroosmotr.presentation.navigation.AppNavHost
 import com.example.metroosmotr.presentation.ui.theme.MetroOsmotrTheme
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.fragment.app.FragmentActivity
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @AndroidEntryPoint
 class MainActivity :  FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val windowSizeClass = calculateWindowSizeClass(this)
             MetroOsmotrTheme {
-                AppNavHost()
+                AppNavHost(windowSizeClass = windowSizeClass) // Передаем размер окна
             }
         }
     }

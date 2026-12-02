@@ -4,7 +4,9 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,7 +21,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
-import com.example.metroosmotr.presentation.navigation.BottomNavBar
+import androidx.compose.ui.res.stringResource
+import com.example.metroosmotr.R
 
 @Composable
 fun HomeScreen(
@@ -36,7 +39,8 @@ fun HomeScreen(
         containerColor = Color(0xFFF6F7F9)
     ) { paddingValues ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp)
+            .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Шапка с ролью
@@ -45,7 +49,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Главная", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.main_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Surface(color = Color(0xFFD8E4F8), shape = RoundedCornerShape(16.dp)) {
                     Text(
                         text = when(userRole) {
@@ -98,7 +102,7 @@ fun HomeScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(56.dp)
-                ) { Text("Новая неисправность", color = Color.White, fontSize = 16.sp) }
+                ) { Text(stringResource(R.string.btn_new_defect), color = Color.White, fontSize = 16.sp) }
             }
 
             // Кнопка синхронизации (только для Бригадира и Диспетчера)

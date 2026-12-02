@@ -1,5 +1,6 @@
 package com.example.metroosmotr.presentation.list
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -7,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -15,17 +17,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.example.metroosmotr.R
 import com.example.metroosmotr.domain.model.Defect
 import com.example.metroosmotr.domain.model.DefectStatus
 import com.example.metroosmotr.domain.model.Severity
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.IconButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,16 +39,20 @@ fun ListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
+    // Проверяем ориентацию
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Неисправности", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(id = R.string.list_title), fontSize = 20.sp, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Назад",
-                            tint = Color.Black // Черная стрелочка
+                            tint = Color.Black
                         )
                     }
                 },
@@ -60,24 +67,51 @@ fun ListScreen(
         containerColor = Color(0xFFF6F7F9)
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+
+            // В альбомной ориентации делаем поиск и фильтры компактными
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChange,
-                placeholder = { Text("Поиск по пикету, тексту...") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                placeholder = { Text(if (isLandscape) "Поиск..." else "Поиск по пикету, тексту...", fontSize = if (isLandscape) 12.sp else 14.sp) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = if (isLandscape) 4.dp else 8.dp)
+                    .height(if (isLandscape) 40.dp else 48.dp),
                 shape = RoundedCornerShape(8.dp),
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White, focusedTextColor = Color.Black, unfocusedTextColor = Color.Black)
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(if (isLandscape) 18.dp else 20.dp)) },
+                colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White)
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = if (isLandscape) 2.dp else 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape) 4.dp else 6.dp)
             ) {
-                FilterChip(selected = uiState.selectedStatus == null, onClick = { viewModel.onStatusFilterChange(null) }, label = { Text("Все") })
-                FilterChip(selected = uiState.selectedStatus == DefectStatus.NEW, onClick = { viewModel.onStatusFilterChange(DefectStatus.NEW) }, label = { Text("Новые") })
-                FilterChip(selected = uiState.selectedStatus == DefectStatus.IN_PROGRESS, onClick = { viewModel.onStatusFilterChange(DefectStatus.IN_PROGRESS) }, label = { Text("В работе") })
-                FilterChip(selected = uiState.selectedStatus == DefectStatus.FIXED, onClick = { viewModel.onStatusFilterChange(DefectStatus.FIXED) }, label = { Text("Устранены") })
+                FilterChip(
+                    selected = uiState.selectedStatus == null,
+                    onClick = { viewModel.onStatusFilterChange(null) },
+                    label = { Text("Все", fontSize = if (isLandscape) 10.sp else 12.sp) },
+                    modifier = Modifier.height(if (isLandscape) 28.dp else 32.dp)
+                )
+                FilterChip(
+                    selected = uiState.selectedStatus == DefectStatus.NEW,
+                    onClick = { viewModel.onStatusFilterChange(DefectStatus.NEW) },
+                    label = { Text("Новые", fontSize = if (isLandscape) 10.sp else 12.sp) },
+                    modifier = Modifier.height(if (isLandscape) 28.dp else 32.dp)
+                )
+                FilterChip(
+                    selected = uiState.selectedStatus == DefectStatus.IN_PROGRESS,
+                    onClick = { viewModel.onStatusFilterChange(DefectStatus.IN_PROGRESS) },
+                    label = { Text("В работе", fontSize = if (isLandscape) 10.sp else 12.sp) },
+                    modifier = Modifier.height(if (isLandscape) 28.dp else 32.dp)
+                )
+                FilterChip(
+                    selected = uiState.selectedStatus == DefectStatus.FIXED,
+                    onClick = { viewModel.onStatusFilterChange(DefectStatus.FIXED) },
+                    label = { Text("Устранены", fontSize = if (isLandscape) 10.sp else 12.sp) },
+                    modifier = Modifier.height(if (isLandscape) 28.dp else 32.dp)
+                )
             }
 
             if (uiState.defects.isEmpty()) {
@@ -87,8 +121,8 @@ fun ListScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(if (isLandscape) 8.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isLandscape) 8.dp else 12.dp)
                 ) {
                     items(uiState.defects) { defect ->
                         DefectCard(defect) { onNavigateToDefect(defect.id) }
@@ -102,9 +136,12 @@ fun ListScreen(
 @Composable
 fun DefectCard(defect: Defect, onClick: () -> Unit) {
     val severityColor = when (defect.severity) {
-        Severity.CRITICAL -> Color(0xFFC62828); Severity.MEDIUM -> Color(0xFFB26A00); Severity.LOW -> Color(0xFF2E7D32)
-
+        Severity.CRITICAL -> Color(0xFFC62828)
+        Severity.MEDIUM -> Color(0xFFB26A00)
+        Severity.LOW -> Color(0xFF2E7D32)
     }
+
+    // Маппинг для отображения
     val categoryName = when (defect.categoryId) {
         1 -> "Рельсовое полотно"
         2 -> "Крепления"
@@ -118,21 +155,30 @@ fun DefectCard(defect: Defect, onClick: () -> Unit) {
         3 -> "Просадка пути"
         else -> "Неисправность"
     }
+
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(modifier = Modifier.width(6.dp).fillMaxHeight().background(severityColor))
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(12.dp)) {
                 Text(typeName, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text("Перегон А — Б · Путь 1 · ПК ${defect.picket} ($categoryName)", fontSize = 13.sp, color = Color(0xFF4B5563))
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Badge(when(defect.severity) { Severity.CRITICAL -> "Критическая"; Severity.MEDIUM -> "Средняя"; Severity.LOW -> "Низкая" }, severityColor.copy(alpha = 0.15f), severityColor)
+                    Badge(when(defect.severity) {
+                        Severity.CRITICAL -> "Критическая";
+                        Severity.MEDIUM -> "Средняя";
+                        Severity.LOW -> "Низкая"
+                    }, severityColor.copy(alpha = 0.15f), severityColor)
+
                     val (statusText, statusColor) = when (defect.status) {
-                        DefectStatus.NEW -> "Новая" to Color(0xFF1565C0); DefectStatus.IN_PROGRESS -> "В работе" to Color(0xFF6A3FB5)
-                        DefectStatus.FIXED -> "Устранена" to Color(0xFF00695C); DefectStatus.VERIFIED -> "Проверена" to Color(0xFF4B5563)
+                        DefectStatus.NEW -> "Новая" to Color(0xFF1565C0)
+                        DefectStatus.IN_PROGRESS -> "В работе" to Color(0xFF6A3FB5)
+                        DefectStatus.FIXED -> "Устранена" to Color(0xFF00695C)
+                        DefectStatus.VERIFIED -> "Проверена" to Color(0xFF4B5563)
                     }
                     Badge(statusText, statusColor.copy(alpha = 0.15f), statusColor)
                 }
