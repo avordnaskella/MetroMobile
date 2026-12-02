@@ -1,7 +1,9 @@
 package com.example.metroosmotr.domain.usecase
 
 import com.example.metroosmotr.domain.repository.DefectWriter
-
+/**
+ * Сценарий использования: прикрепление фотографии к неисправности.
+ */
 class AttachPhotoUseCase(
     private val writer: DefectWriter,
 ) {

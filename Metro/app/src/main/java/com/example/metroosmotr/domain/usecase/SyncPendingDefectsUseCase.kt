@@ -2,7 +2,9 @@ package com.example.metroosmotr.domain.usecase
 
 import com.example.metroosmotr.domain.repository.DefectSyncSource
 import javax.inject.Inject
-
+/**
+ * Сценарий использования: синхронизация очереди неотправленных неисправностей.
+ */
 class SyncPendingDefectsUseCase @Inject constructor(
     private val syncSource: DefectSyncSource,
 ) {

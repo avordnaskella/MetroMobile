@@ -6,7 +6,9 @@ import com.example.metroosmotr.domain.repository.DefectReader
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
-
+/**
+ * Модель данных со сводной статистикой по неисправностям.
+ */
 data class ShiftSummary(
     val criticalCount: Int,
     val mediumCount: Int,
@@ -16,7 +18,9 @@ data class ShiftSummary(
     val earthworkCount: Int,
     val tunnelCount: Int
 )
-
+/**
+ * Сценарий использования: формирование сводки по неисправностям для смены.
+ */
 class GetShiftSummaryUseCase @Inject constructor(
     private val reader: DefectReader
 ) {

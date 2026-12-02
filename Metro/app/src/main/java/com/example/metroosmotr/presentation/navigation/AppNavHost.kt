@@ -13,7 +13,10 @@ import com.example.metroosmotr.presentation.home.HomeScreen
 import com.example.metroosmotr.presentation.list.ListScreen
 import com.example.metroosmotr.presentation.login.LoginScreen
 import com.example.metroosmotr.presentation.shift.ShiftScreen
-
+/**
+ * Главный компонент навигации.
+ * Определяет все маршруты и переходы между экранами приложения.
+ */
 @Composable
 fun AppNavHost( windowSizeClass: WindowSizeClass? = null) {
     val navController = rememberNavController()

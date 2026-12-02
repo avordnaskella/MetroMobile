@@ -24,7 +24,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
-
+/**
+ * ViewModel для главного экрана приложения.
+ * Управляет состоянием текущей смены, статистикой неисправностей
+ * и запуском фоновой синхронизации.
+ */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val observeDefects: ObserveDefectsUseCase,

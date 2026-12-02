@@ -29,7 +29,11 @@ import com.example.metroosmotr.domain.model.Defect
 import com.example.metroosmotr.domain.model.DefectStatus
 import com.example.metroosmotr.domain.model.Severity
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
-
+/**
+ * Экран списка неисправностей.
+ * Отображает список карточек с возможностью поиска и фильтрации.
+ * Адаптируется под альбомную ориентацию.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListScreen(

@@ -1,5 +1,9 @@
 package com.example.metroosmotr.presentation.shift
-
+/**
+ * Экран смены осмотра.
+ * Отображает текущую смену, сводку по неисправностям и позволяет закрыть смену (для бригадира)
+ * или экспортировать отчет в PDF.
+ */
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*

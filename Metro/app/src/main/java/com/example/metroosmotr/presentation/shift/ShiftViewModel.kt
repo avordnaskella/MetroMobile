@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
+/**
+ * Состояние UI для экрана смены.
+ */
 data class ShiftUiState(
     val shift: Shift? = null,
     val summary: ShiftSummary = ShiftSummary(0,0,0,0,0,0,0),

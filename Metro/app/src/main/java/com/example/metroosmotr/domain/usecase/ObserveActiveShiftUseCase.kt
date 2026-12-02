@@ -5,6 +5,9 @@ import com.example.metroosmotr.domain.repository.ShiftRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
+/**
+ * Сценарий использования: отслеживание активной смены.
+ */
 class ObserveActiveShiftUseCase @Inject constructor(
     private val repository: ShiftRepository
 ) {

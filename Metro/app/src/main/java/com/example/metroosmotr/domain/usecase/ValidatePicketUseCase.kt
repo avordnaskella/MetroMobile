@@ -2,6 +2,10 @@ package com.example.metroosmotr.domain.usecase
 
 import com.example.metroosmotr.domain.repository.ReferenceRepository
 import javax.inject.Inject
+/**
+ * Сценарий использования: валидация пикета.
+ * Проверяет, что введенный пикет находится в пределах начала и конца выбранного участка.
+ */
 class ValidatePicketUseCase @Inject constructor(
     private val referenceRepository: ReferenceRepository,
 ) {

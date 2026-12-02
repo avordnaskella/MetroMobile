@@ -23,7 +23,11 @@ import androidx.navigation.NavController
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
 import androidx.compose.ui.res.stringResource
 import com.example.metroosmotr.R
-
+/**
+ * Главный экран приложения.
+ * Отображает информацию о текущей смене, статистику по неисправностям
+ * и предоставляет навигацию к другим экранам (с учетом ролей).
+ */
 @Composable
 fun HomeScreen(
     navController: NavController,

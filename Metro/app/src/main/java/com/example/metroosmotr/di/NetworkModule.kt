@@ -14,7 +14,10 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
-
+/**
+ * Модуль Hilt для предоставления зависимостей сетевого слоя.
+ * Настраивает Retrofit, OkHttpClient и JSON-сериализацию.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {

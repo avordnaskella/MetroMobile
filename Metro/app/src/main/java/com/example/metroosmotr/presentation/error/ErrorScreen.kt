@@ -13,7 +13,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
+/**
+ * Универсальный экран для отображения критических ошибок.
+ * @param message Текст ошибки.
+ * @param onRetry Колбэк для повторной попытки.
+ */
 @Composable
 fun ErrorScreen(
     message: String,

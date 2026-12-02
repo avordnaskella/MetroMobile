@@ -1,7 +1,9 @@
 package com.example.metroosmotr.domain.usecase
 
 import com.example.metroosmotr.domain.repository.AuthRepository
-
+/**
+ * Сценарий использования: авторизация пользователя в системе.
+ */
 class LoginUseCase(
     private val authRepository: AuthRepository,
 ) {

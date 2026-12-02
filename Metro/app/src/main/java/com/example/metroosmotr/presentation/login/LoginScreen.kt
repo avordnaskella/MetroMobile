@@ -22,7 +22,10 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.ui.res.stringResource
 import com.example.metroosmotr.R
-
+/**
+ * Экран входа в приложение.
+ * Позволяет войти с помощью логина/пароля или биометрии (отпечаток пальца).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(

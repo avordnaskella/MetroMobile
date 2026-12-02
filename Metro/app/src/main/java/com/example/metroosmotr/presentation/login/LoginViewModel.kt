@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
+/**
+ * ViewModel для экрана авторизации.
+ * Управляет состоянием входа, проверкой ролей и сохранением токена.
+ */
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val prefs: UserPreferences

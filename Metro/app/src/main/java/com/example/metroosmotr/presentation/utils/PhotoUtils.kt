@@ -8,7 +8,10 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
+/**
+ * Утилита для работы с фотографиями.
+ * Создает URI для камеры и копирует изображения из галереи во внутреннее хранилище.
+ */
 object PhotoUtils {
     fun createImageUri(context: Context): Uri {
         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())

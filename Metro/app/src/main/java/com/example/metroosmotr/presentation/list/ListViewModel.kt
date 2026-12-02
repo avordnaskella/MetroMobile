@@ -14,7 +14,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
+/**
+ * ViewModel для экрана списка неисправностей.
+ * Загружает данные, применяет поиск и фильтры по статусу.
+ */
 @HiltViewModel
 class ListViewModel @Inject constructor(
     private val observeDefects: ObserveDefectsUseCase,

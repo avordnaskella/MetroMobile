@@ -4,6 +4,10 @@ import com.example.metroosmotr.domain.model.DefectStatus
 import com.example.metroosmotr.domain.repository.DefectWriter
 import javax.inject.Inject
 
+/**
+ * Сценарий использования: изменение статуса неисправности.
+ * Содержит логику проверки допустимых переходов (бизнес-правила).
+ */
 class UpdateDefectStatusUseCase @Inject constructor( // <-- И ЭТО
     private val writer: DefectWriter
 ) {

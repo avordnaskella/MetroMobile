@@ -11,7 +11,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-
+/**
+ * Модуль Hilt для настройки локальной базы данных Room.
+ * Создает экземпляр базы данных и предоставляет DAO.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {

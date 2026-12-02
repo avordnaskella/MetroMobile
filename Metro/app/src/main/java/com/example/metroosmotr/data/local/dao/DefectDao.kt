@@ -8,6 +8,11 @@ import androidx.room.Update
 import com.example.metroosmotr.data.local.entity.DefectEntity
 import kotlinx.coroutines.flow.Flow
 
+/**
+ * Data Access Object (DAO) для работы с таблицей неисправностей.
+ * Предоставляет методы для выполнения CRUD-операций (создание, чтение, обновление, удаление)
+ * над сущностью [DefectEntity] в локальной базе данных Room.
+ */
 @Dao
 interface DefectDao {
 

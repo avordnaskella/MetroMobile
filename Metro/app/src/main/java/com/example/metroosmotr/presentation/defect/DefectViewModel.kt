@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
+/**
+ * ViewModel для экрана детального просмотра неисправности.
+ * Загружает данные и обрабатывает смену статуса.
+ */
 @HiltViewModel
 class DefectViewModel @Inject constructor(
     private val getDefectUseCase: GetDefectUseCase,

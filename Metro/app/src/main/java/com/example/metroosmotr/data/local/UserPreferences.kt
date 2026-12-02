@@ -10,7 +10,10 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 val Context.dataStore by preferencesDataStore(name = "user_prefs")
-
+/**
+ * Класс для управления пользовательскими настройками и токенами через DataStore.
+ * Обеспечивает безопасное и асинхронное хранение данных (токен, роль, смена).
+ */
 class UserPreferences @Inject constructor(
     @ApplicationContext private val context: Context
 ) {

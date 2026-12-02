@@ -21,7 +21,10 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
-
+/**
+ * ViewModel для экрана создания неисправности.
+ * Обрабатывает ввод данных, валидацию и вызов UseCase для сохранения.
+ */
 @HiltViewModel
 class CreateViewModel @Inject constructor(
     private val createDefectUseCase: CreateDefectUseCase,

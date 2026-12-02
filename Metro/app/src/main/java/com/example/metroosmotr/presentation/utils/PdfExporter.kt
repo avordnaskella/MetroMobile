@@ -13,7 +13,10 @@ import com.example.metroosmotr.domain.usecase.ShiftSummary
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
+/**
+ * Утилита для генерации PDF-отчетов.
+ * Использует нативный Android PdfDocument для создания документа формата A4.
+ */
 object PdfExporter {
     fun exportShiftSummary(
         context: Context,
