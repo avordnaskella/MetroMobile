@@ -3,6 +3,7 @@ package com.example.metroosmotr.presentation.login
 import android.widget.Toast
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,12 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.compose.ui.res.stringResource
+import com.example.metroosmotr.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,11 +78,11 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier.size(80.dp).background(Color(0xFF1B4F9C), RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center
-        ) { Text("М", fontSize = 40.sp, color = Color.White, fontWeight = FontWeight.Bold) }
-
+        Image(
+            painter = painterResource(id = R.drawable.ic_launcher), // <-- Твоя иконка
+            contentDescription = "Логотип",
+            modifier = Modifier.size(80.dp)
+        )
         Spacer(modifier = Modifier.height(16.dp))
         Text("МетроОсмотр", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color.Black)
         Text("Вход для работников метрополитена", color = Color.Gray)
