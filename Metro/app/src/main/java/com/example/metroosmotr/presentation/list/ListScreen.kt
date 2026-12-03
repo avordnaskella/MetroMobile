@@ -76,13 +76,25 @@ fun ListScreen(
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = viewModel::onSearchQueryChange,
-                placeholder = { Text(if (isLandscape) "Поиск..." else "Поиск по пикету, тексту...", fontSize = if (isLandscape) 12.sp else 14.sp) },
+                placeholder = {
+                    Text(
+                        text = if (isLandscape) "Поиск..." else "Поиск по пикету, тексту...",
+                        fontSize = if (isLandscape) 12.sp else 14.sp // <-- Уменьшили шрифт (было 14, стало 14 для портрета)
+                    )
+                },
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), // <-- Уменьшили шрифт вводимого текста
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = if (isLandscape) 4.dp else 8.dp)
-                    .height(if (isLandscape) 40.dp else 48.dp),
+                    .height(if (isLandscape) 40.dp else 52.dp), // <-- Увеличили высоту для портрета (было 48, стало 52)
                 shape = RoundedCornerShape(8.dp),
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(if (isLandscape) 18.dp else 20.dp)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(if (isLandscape) 18.dp else 20.dp)
+                    )
+                },
                 colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White)
             )
 

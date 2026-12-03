@@ -9,20 +9,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.example.metroosmotr.presentation.navigation.BottomNavBar
-import androidx.compose.ui.res.stringResource
 import com.example.metroosmotr.R
+import com.example.metroosmotr.presentation.navigation.BottomNavBar
+
 /**
  * Главный экран приложения.
  * Отображает информацию о текущей смене, статистику по неисправностям
@@ -38,13 +40,18 @@ fun HomeScreen(
     val userRole by viewModel.userRole.collectAsState()
     val context = LocalContext.current
 
+    // Запускаем фоновую синхронизацию при открытии экрана
+    LaunchedEffect(Unit) {
+        viewModel.startBackgroundSync()
+    }
+
     Scaffold(
         bottomBar = { BottomNavBar(navController) },
         containerColor = Color(0xFFF6F7F9)
     ) { paddingValues ->
         Column(
             modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp)
-            .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Шапка с ролью
