@@ -21,6 +21,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import java.util.TimeZone
 /**
  * ViewModel для экрана создания неисправности.
  * Обрабатывает ввод данных, валидацию и вызов UseCase для сохранения.
@@ -94,7 +95,12 @@ class CreateViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            val now = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault()).format(Date())
+            val now = SimpleDateFormat(
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                Locale.US
+            ).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.format(Date())
 
             // Превращаем выбранные строки в ID (как в БД)
             val catId = when (selectedCategory) {

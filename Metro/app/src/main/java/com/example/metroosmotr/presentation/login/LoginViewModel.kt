@@ -61,7 +61,7 @@ class LoginViewModel @Inject constructor(
                     authRepository.logout()
 
                     _error.value =
-                        "У пользователя нет выбранной роли"
+                        "У пользователя нет выбранной роли или она выбрана неправильно"
 
                     return@launch
                 }

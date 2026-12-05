@@ -14,7 +14,9 @@ data class DefectDto(
     val status: String,
     val comment: String? = null,
     val detectedAt: String,
-    val photoUrl: String? = null
+    val photoUrl: String? = null,
+    val userId: String? = null,
+    val shiftId: String? = null
 )
 
 @Serializable
