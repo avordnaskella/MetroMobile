@@ -3,32 +3,78 @@ package com.example.metroosmotr.data.repository
 import com.example.metroosmotr.data.local.UserPreferences
 import com.example.metroosmotr.data.remote.MetroApiService
 import com.example.metroosmotr.data.remote.dto.LoginRequestDto
+import com.example.metroosmotr.data.remote.dto.RefreshRequestDto
+import com.example.metroosmotr.data.remote.dto.TokenPairDto
 import com.example.metroosmotr.di.NetworkModule
 import com.example.metroosmotr.domain.repository.AuthRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class AuthRepositoryImpl @Inject constructor(
     private val api: MetroApiService,
     private val prefs: UserPreferences
 ) : AuthRepository {
 
-    override suspend fun login(login: String, password: String) {
-        // 1. Отправляем логин и пароль на сервер Render
-        val response = api.login(LoginRequestDto(login, password))
+    private val sessionMutex = Mutex()
 
-        // 2. Передаем токен в NetworkModule (чтобы AuthInterceptor его подставлял)
+    override suspend fun login(
+        login: String,
+        password: String
+    ) {
+        sessionMutex.withLock {
+            val response = api.login(
+                LoginRequestDto(login, password)
+            )
+
+            saveSession(response)
+        }
+    }
+
+    override suspend fun refreshSession() {
+        sessionMutex.withLock {
+            val refreshToken = prefs.refreshToken.first()
+
+            if (refreshToken.isNullOrBlank()) {
+                error("Сохранённая сессия отсутствует")
+            }
+
+            val response = api.refresh(
+                RefreshRequestDto(refreshToken)
+            )
+
+            saveSession(response)
+        }
+    }
+
+    private suspend fun saveSession(
+        response: TokenPairDto
+    ) {
+        val user = response.user
+            ?: error("Сервер не вернул данные пользователя")
+
+        prefs.saveSession(
+            accessToken = response.accessToken,
+            refreshToken = response.refreshToken,
+            userId = user.id,
+            login = user.login,
+            role = user.role
+        )
+
         NetworkModule.setToken(response.accessToken)
-
-        // 3. Сохраняем токен в DataStore (чтобы не потерялся)
-        prefs.saveToken(response.accessToken)
     }
 
     override suspend fun logout() {
-        NetworkModule.setToken(null)
-        prefs.clearToken()
+        sessionMutex.withLock {
+            NetworkModule.setToken(null)
+            prefs.clearToken()
+        }
     }
 
     override suspend fun getCurrentUser(): String? {
-        return "ivanov" // Заглушка для отображения имени
+        return prefs.userLogin.first()
     }
 }
