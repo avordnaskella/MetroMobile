@@ -2,7 +2,6 @@ package com.example.metroosmotr.presentation.home
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,123 +24,289 @@ import androidx.navigation.NavController
 import com.example.metroosmotr.R
 import com.example.metroosmotr.presentation.navigation.BottomNavBar
 
-/**
- * Главный экран приложения.
- * Отображает информацию о текущей смене, статистику по неисправностям
- * и предоставляет навигацию к другим экранам (с учетом ролей).
- */
 @Composable
 fun HomeScreen(
     navController: NavController,
     onNavigateToCreate: () -> Unit,
+    darkTheme: Boolean = false,
+    onThemeChange: (Boolean) -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val userRole by viewModel.userRole.collectAsState()
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
 
-    // Запускаем фоновую синхронизацию при открытии экрана
+    val warningBackground = if (darkTheme) {
+        Color(0xFF383052)
+    } else {
+        Color(0xFFEDE7F6)
+    }
+
+    val warningText = if (darkTheme) {
+        Color(0xFFD9CAFF)
+    } else {
+        Color(0xFF5E358A)
+    }
+
+    val syncColor = if (darkTheme) {
+        Color(0xFF81C784)
+    } else {
+        Color(0xFF2E7D32)
+    }
+
+    // Фоновая синхронизация
     LaunchedEffect(Unit) {
         viewModel.startBackgroundSync()
     }
 
     Scaffold(
-        bottomBar = { BottomNavBar(navController) },
-        containerColor = Color(0xFFF6F7F9)
+        bottomBar = {
+            BottomNavBar(navController)
+        },
+        containerColor = colors.background,
+        contentColor = colors.onBackground
     ) { paddingValues ->
+
         Column(
-            modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Шапка с ролью
+
+            // Шапка, переключатель темы и роль
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.main_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Surface(color = Color(0xFFD8E4F8), shape = RoundedCornerShape(16.dp)) {
+                Text(
+                    text = stringResource(R.string.main_title),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onBackground,
+                    modifier = Modifier.weight(1f)
+                )
+
+                IconButton(
+                    onClick = {
+                        onThemeChange(!darkTheme)
+                    }
+                ) {
                     Text(
-                        text = when(userRole) {
+                        text = if (darkTheme) "☀️" else "🌙",
+                        fontSize = 26.sp,
+                        color = colors.primary
+                    )
+                }
+
+                Surface(
+                    color = colors.primaryContainer,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        text = when (userRole) {
                             "WORKER" -> "Монтёр"
                             "FOREMAN" -> "Бригадир"
                             else -> "Диспетчер"
                         },
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 4.dp
+                        ),
                         fontSize = 12.sp,
-                        color = Color(0xFF0B2A57),
+                        color = colors.onPrimaryContainer,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
 
+            // Текущая смена
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFD8E4F8)),
+                colors = CardDefaults.cardColors(
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer
+                ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Текущая смена", fontSize = 13.sp, color = Color(0xFF0B2A57))
-                    Text(uiState.currentShift, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B2A57))
-                    Text("с ${uiState.shiftTime} · бригада ${uiState.shiftTeam} чел.", fontSize = 14.sp, color = Color(0xFF0B2A57))
+                Column(
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(
+                        "Текущая смена",
+                        fontSize = 13.sp
+                    )
+
+                    Text(
+                        uiState.currentShift,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        "с ${uiState.shiftTime} · бригада ${uiState.shiftTeam} чел.",
+                        fontSize = 14.sp
+                    )
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF0D6)), shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(uiState.unsyncedCount.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7A4800))
-                        Text("Не отправлено", fontSize = 13.sp, color = Color(0xFF7A4800))
+            // Статистика неисправностей
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = warningBackground,
+                        contentColor = warningText
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Text(
+                            uiState.unsyncedCount.toString(),
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            "Не отправлено",
+                            fontSize = 13.sp
+                        )
                     }
                 }
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFBE3E3)), shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(uiState.criticalCount.toString(), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8E1B1B))
-                        Text("Критических", fontSize = 13.sp, color = Color(0xFF8E1B1B))
+
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = colors.errorContainer,
+                        contentColor = colors.onErrorContainer
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Text(
+                            uiState.criticalCount.toString(),
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            "Критических",
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
 
-            // Кнопка создания (скрыта для Диспетчера)
+            // Создание неисправности
             if (userRole != "DISPATCHER") {
                 Button(
                     onClick = {
-                        if (uiState.currentShift != "Смена не открыта") onNavigateToCreate()
-                        else Toast.makeText(context, "Сначала откройте смену!", Toast.LENGTH_SHORT).show()
+                        if (uiState.currentShift != "Смена не открыта") {
+                            onNavigateToCreate()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "Сначала откройте смену!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
+                    ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(56.dp)
-                ) { Text(stringResource(R.string.btn_new_defect), color = Color.White, fontSize = 16.sp) }
-            }
-
-            // Кнопка синхронизации (только для Бригадира и Диспетчера)
-            if (userRole == "FOREMAN" || userRole == "DISPATCHER") {
-                OutlinedButton(
-                    onClick = { viewModel.triggerManualSync { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() } },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(2.dp, Color(0xFF4CAF50)),
-                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
                 ) {
-                    if (uiState.isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color(0xFF4CAF50))
-                    else Text("🔄 Синхронизировать сейчас", color = Color(0xFF4CAF50), fontSize = 16.sp)
+                    Text(
+                        stringResource(R.string.btn_new_defect),
+                        fontSize = 16.sp
+                    )
                 }
             }
 
-            OutlinedButton(
-                onClick = { navController.navigate("list") },
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(2.dp, Color(0xFF1B4F9C)),
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) { Text("Список неисправностей", color = Color(0xFF1B4F9C), fontSize = 16.sp) }
+            // Ручная синхронизация
+            if (userRole == "FOREMAN" ||
+                userRole == "DISPATCHER"
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        viewModel.triggerManualSync { message ->
+                            Toast.makeText(
+                                context,
+                                message,
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(2.dp, syncColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                ) {
+                    if (uiState.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = syncColor
+                        )
+                    } else {
+                        Text(
+                            "🔄 Синхронизировать сейчас",
+                            color = syncColor,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            }
 
+            // Список неисправностей
             OutlinedButton(
-                onClick = { navController.navigate("shift") },
+                onClick = {
+                    navController.navigate("list")
+                },
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(2.dp, Color(0xFF1B4F9C)),
-                modifier = Modifier.fillMaxWidth().height(56.dp)
-            ) { Text("Смена осмотра", color = Color(0xFF1B4F9C), fontSize = 16.sp) }
+                border = BorderStroke(2.dp, colors.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+            ) {
+                Text(
+                    "Список неисправностей",
+                    color = colors.primary,
+                    fontSize = 16.sp
+                )
+            }
+
+            // Смена осмотра
+            OutlinedButton(
+                onClick = {
+                    navController.navigate("shift")
+                },
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(2.dp, colors.primary),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+            ) {
+                Text(
+                    "Смена осмотра",
+                    color = colors.primary,
+                    fontSize = 16.sp
+                )
+            }
         }
     }
 }

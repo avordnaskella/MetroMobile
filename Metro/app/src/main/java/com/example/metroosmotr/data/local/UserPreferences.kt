@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
+import androidx.datastore.preferences.core.booleanPreferencesKey
 
 val Context.dataStore by preferencesDataStore(
     name = "user_prefs"
@@ -17,6 +18,7 @@ class UserPreferences @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     companion object {
+        val DARK_THEME_KEY = booleanPreferencesKey("dark_theme")
         val TOKEN_KEY =
             stringPreferencesKey("auth_token")
 
@@ -37,6 +39,19 @@ class UserPreferences @Inject constructor(
 
         val SHIFT_TIME_KEY =
             stringPreferencesKey("shift_time")
+    }
+    // Выбранная тема приложения.
+// По умолчанию используется светлая тема.
+    val darkTheme: Flow<Boolean> =
+        context.dataStore.data.map {
+            it[DARK_THEME_KEY] ?: false
+        }
+
+    // Сохранение выбранной темы.
+    suspend fun saveDarkTheme(enabled: Boolean) {
+        context.dataStore.edit {
+            it[DARK_THEME_KEY] = enabled
+        }
     }
 
     val token: Flow<String?> =
