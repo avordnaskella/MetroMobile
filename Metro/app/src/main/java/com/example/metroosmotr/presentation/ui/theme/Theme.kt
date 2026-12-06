@@ -1,59 +1,86 @@
 package com.example.metroosmotr.presentation.ui.theme
 
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme =
-    darkColorScheme(
-        primary = Purple80,
-        secondary = PurpleGrey80,
-        tertiary = Pink80,
-    )
-
-private val LightColorScheme =
-    lightColorScheme(
-        primary = Purple40,
-        secondary = PurpleGrey40,
-        tertiary = Pink40,
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+private val LightColorScheme = lightColorScheme(
+    primary = MetroBlue,
     onPrimary = Color.White,
+
+    primaryContainer = Color(0xFFE8F0FE),
+    onPrimaryContainer = Color(0xFF163D78),
+
+    secondary = MetroSecondaryText,
     onSecondary = Color.White,
+
+    tertiary = MetroBlue,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-     */
-    )
+
+    background = MetroBackground,
+    onBackground = MetroText,
+
+    surface = MetroSurface,
+    onSurface = MetroText,
+
+    surfaceVariant = Color(0xFFE2E8F0),
+    onSurfaceVariant = MetroSecondaryText,
+
+    outline = MetroOutline,
+
+    error = Color(0xFFC62828),
+    onError = Color.White,
+    errorContainer = Color(0xFFFBE3E3),
+    onErrorContainer = Color(0xFF8E1B1B)
+)
+
+private val DarkColorScheme = darkColorScheme(
+    primary = MetroDarkBlue,
+    onPrimary = Color(0xFF10233D),
+
+    primaryContainer = Color(0xFF24446D),
+    onPrimaryContainer = Color(0xFFDCEAFF),
+
+    secondary = MetroDarkSecondaryText,
+    onSecondary = Color(0xFF202A36),
+
+    tertiary = MetroDarkBlue,
+    onTertiary = Color(0xFF10233D),
+
+    background = MetroDarkBackground,
+    onBackground = MetroDarkText,
+
+    surface = MetroDarkSurface,
+    onSurface = MetroDarkText,
+
+    surfaceVariant = Color(0xFF293440),
+    onSurfaceVariant = MetroDarkSecondaryText,
+
+    outline = MetroDarkOutline,
+
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6)
+)
 
 @Composable
 fun MetroOsmotrTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    val colorScheme =
-        when {
-            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                val context = LocalContext.current
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            }
-
-            darkTheme -> DarkColorScheme
-            else -> LightColorScheme
-        }
+    darkTheme: Boolean = false,
+    content: @Composable () -> Unit
+){
+    val colorScheme = if (darkTheme) {
+        DarkColorScheme
+    } else {
+        LightColorScheme
+    }
 
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        content = content,
+        content = content
     )
 }

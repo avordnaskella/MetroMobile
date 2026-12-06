@@ -25,6 +25,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.metroosmotr.R
+import com.example.metroosmotr.presentation.ui.theme.metroTextFieldColors
 
 /**
  * Экран входа в приложение.
@@ -125,7 +126,7 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF6F7F9))
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -144,12 +145,12 @@ fun LoginScreen(
             text = "МетроОсмотр",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.Black
+            color = MaterialTheme.colorScheme.onSurface
         )
 
         Text(
             text = "Вход для работников метрополитена",
-            color = Color.Gray
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -163,12 +164,7 @@ fun LoginScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color.White,
-                focusedContainerColor = Color.White,
-                focusedTextColor = Color.Black,
-                unfocusedTextColor = Color.Black
-            )
+            colors = metroTextFieldColors()
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -186,19 +182,14 @@ fun LoginScreen(
             ),
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color.White,
-                focusedContainerColor = Color.White,
-                focusedTextColor = Color.Black,
-                unfocusedTextColor = Color.Black
-            )
+            colors = metroTextFieldColors()
         )
 
         // Отображение ошибки авторизации
         error?.let { errorMessage ->
             Text(
                 text = errorMessage,
-                color = Color(0xFFC62828),
+                color = MaterialTheme.colorScheme.error,
                 fontSize = 14.sp,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -237,12 +228,7 @@ fun LoginScreen(
                     .menuAnchor(
                         ExposedDropdownMenuAnchorType.PrimaryNotEditable
                     ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color.White,
-                    focusedContainerColor = Color.White,
-                    focusedTextColor = Color.Black,
-                    unfocusedTextColor = Color.Black
-                )
+                colors = metroTextFieldColors()
             )
 
             ExposedDropdownMenu(
@@ -292,15 +278,17 @@ fun LoginScreen(
                 .fillMaxWidth()
                 .height(56.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF1B4F9C),
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.primary,
+                disabledContentColor = MaterialTheme.colorScheme.onPrimary
             ),
             shape = RoundedCornerShape(12.dp)
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     strokeWidth = 2.dp
                 )
 
@@ -330,14 +318,20 @@ fun LoginScreen(
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(
                 2.dp,
-                Color(0xFF1B4F9C)
+                if (isLoading) {
+                    MaterialTheme.colorScheme.outline
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
             ),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = Color(0xFF1B4F9C)
+                contentColor = MaterialTheme.colorScheme.primary,
+                disabledContentColor =
+                    MaterialTheme.colorScheme.onSurfaceVariant
             )
         ) {
             Text(
-                text = "👆 Войти по биометрии",
+                text = "🫆 Войти по биометрии",
                 fontSize = 16.sp
             )
         }

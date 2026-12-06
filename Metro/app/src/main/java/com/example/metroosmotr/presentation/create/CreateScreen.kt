@@ -193,10 +193,10 @@ fun CreateScreen(
 
             // 4. Категория
             DropdownField(
-                label = "Категория объекта",
-                options = viewModel.categories,
-                selectedOption = viewModel.selectedCategory,
-                onOptionSelected = viewModel::onCategorySelected
+                label = "Путь",
+                options = viewModel.tracks,
+                selectedOption = viewModel.selectedTrack,
+                onOptionSelected = viewModel::onTrackSelected
             )
 
             // 5. Тип
