@@ -8,4 +8,5 @@ data class DefectCategory(
 data class DefectType(
     val id: Int,
     val name: String,
+    val categoryId: Int,
 )

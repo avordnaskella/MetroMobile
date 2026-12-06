@@ -117,21 +117,68 @@ fun CreateScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (viewModel.isReferencesLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF1B4F9C)
+                )
+
+                Text(
+                    text = "Загрузка справочников...",
+                    fontSize = 13.sp,
+                    color = Color.Gray
+                )
+            }
+
+            viewModel.referencesError?.let { error ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFFFBE3E3)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = error,
+                            color = Color(0xFF8E1B1B),
+                            fontSize = 14.sp
+                        )
+
+                        OutlinedButton(
+                            onClick = viewModel::loadReferences
+                        ) {
+                            Text("Повторить загрузку")
+                        }
+                    }
+                }
+            }
+
             // 1. Участок
             DropdownField(
                 label = "Участок / перегон",
                 options = viewModel.sections,
                 selectedOption = viewModel.selectedSection,
-                onOptionSelected = { viewModel.selectedSection = it }
+                onOptionSelected = viewModel::onSectionSelected
             )
 
             // 2. Путь
             DropdownField(
-                label = "Путь",
-                options = viewModel.tracks,
-                selectedOption = viewModel.selectedTrack,
-                onOptionSelected = { viewModel.selectedTrack = it }
+                label = "Категория объекта",
+                options = viewModel.categories,
+                selectedOption = viewModel.selectedCategory,
+                onOptionSelected = viewModel::onCategorySelected
             )
+            if (viewModel.sectionBounds.isNotEmpty()) {
+                Text(
+                    text = viewModel.sectionBounds,
+                    fontSize = 12.sp,
+                    color = Color.Gray,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
 
             // 3. Пикет и Метры
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -149,7 +196,7 @@ fun CreateScreen(
                 label = "Категория объекта",
                 options = viewModel.categories,
                 selectedOption = viewModel.selectedCategory,
-                onOptionSelected = { viewModel.selectedCategory = it }
+                onOptionSelected = viewModel::onCategorySelected
             )
 
             // 5. Тип
@@ -157,7 +204,7 @@ fun CreateScreen(
                 label = "Тип неисправности",
                 options = viewModel.types,
                 selectedOption = viewModel.selectedType,
-                onOptionSelected = { viewModel.selectedType = it }
+                onOptionSelected = viewModel::onTypeSelected
             )
 
             // 6. Опасность
@@ -272,7 +319,8 @@ fun CreateScreen(
 
             // 12. Сохранить
             Button(
-                onClick = viewModel::saveDefect, enabled = !uiState.isLoading,
+                onClick = viewModel::saveDefect,
+                enabled = !uiState.isLoading && viewModel.canSave,
                 modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B4F9C)), shape = RoundedCornerShape(12.dp)
             ) {
