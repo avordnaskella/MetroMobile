@@ -5,19 +5,22 @@ import java.util.UUID
 /**
  * Уровень опасности неисправности.
  */
-enum class Severity { LOW, MEDIUM, CRITICAL }
+enum class Severity {
+    LOW, MEDIUM, CRITICAL
+}
 
 /**
  * Статус обработки неисправности.
  */
-enum class DefectStatus { NEW, IN_PROGRESS, FIXED, VERIFIED }
+enum class DefectStatus {
+    NEW, IN_PROGRESS, FIXED, VERIFIED
+}
 
 /**
  * Доменная модель неисправности.
- * Представляет собой основную сущность, с которой работает приложение.
  *
- * @property id Уникальный идентификатор (генерируется на клиенте).
- * @property sectionId Идентификатор участка метрополитена.
+ * @property id Уникальный идентификатор.
+ * @property sectionId Идентификатор участка.
  * @property trackId Идентификатор пути.
  * @property categoryId Идентификатор категории объекта.
  * @property typeId Идентификатор типа неисправности.
@@ -25,8 +28,9 @@ enum class DefectStatus { NEW, IN_PROGRESS, FIXED, VERIFIED }
  * @property severity Уровень опасности.
  * @property status Текущий статус.
  * @property comment Текстовый комментарий.
- * @property detectedAt Дата и время обнаружения (ISO 8601).
+ * @property detectedAt Дата и время обнаружения.
  * @property photoUrl Ссылка на фото неисправности.
+ * @property isSynced Флаг синхронизации с сервером.
  */
 data class Defect(
     val id: String = UUID.randomUUID().toString(),
@@ -39,5 +43,6 @@ data class Defect(
     val status: DefectStatus = DefectStatus.NEW,
     val comment: String? = null,
     val detectedAt: String,
-    val photoUrl: String? = null
+    val photoUrl: String? = null,
+    val isSynced: Boolean = false
 )

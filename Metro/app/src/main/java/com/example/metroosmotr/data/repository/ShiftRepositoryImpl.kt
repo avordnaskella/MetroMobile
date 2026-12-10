@@ -37,6 +37,5 @@ class ShiftRepositoryImpl @Inject constructor(
 
     override suspend fun closeShift(shiftId: String) {
         prefs.clearShift()
-        defectDao.clearAll()
     }
 }

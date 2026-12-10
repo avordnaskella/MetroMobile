@@ -8,7 +8,8 @@ import com.example.metroosmotr.domain.model.Severity
 import javax.inject.Inject
 
 class DefectMapper @Inject constructor() {
-    // DTO (Сервер) - Domain (Приложение)
+
+    // DTO (Сервер) -> Domain (Приложение)
     fun mapDtoToDomain(dto: DefectDto): Defect {
         return Defect(
             id = dto.id,
@@ -17,14 +18,24 @@ class DefectMapper @Inject constructor() {
             categoryId = dto.categoryId,
             typeId = dto.typeId,
             picket = dto.picket,
-            severity = try { Severity.valueOf(dto.severity) } catch (e: Exception) { Severity.LOW },
-            status = try { DefectStatus.valueOf(dto.status) } catch (e: Exception) { DefectStatus.NEW },
+            severity = try {
+                Severity.valueOf(dto.severity)
+            } catch (e: Exception) {
+                Severity.LOW
+            },
+            status = try {
+                DefectStatus.valueOf(dto.status)
+            } catch (e: Exception) {
+                DefectStatus.NEW
+            },
             comment = dto.comment,
             detectedAt = dto.detectedAt,
-            photoUrl = dto.photoUrl
+            photoUrl = dto.photoUrl,
+            isSynced = true
         )
     }
-    //  Domain (Приложение) - DTO (Сервер)
+
+    // Domain (Приложение) -> DTO (Сервер)
     fun mapDomainToDto(domain: Defect): DefectDto {
         return DefectDto(
             id = domain.id,
@@ -40,7 +51,8 @@ class DefectMapper @Inject constructor() {
             photoUrl = domain.photoUrl
         )
     }
-    // 3. Entity (База данных Room) -> Domain (Приложение)  <-- ДОБАВИТЬ
+
+    // Entity (Room) -> Domain (Приложение)
     fun mapEntityToDomain(entity: DefectEntity): Defect {
         return Defect(
             id = entity.id,
@@ -49,15 +61,24 @@ class DefectMapper @Inject constructor() {
             categoryId = entity.categoryId,
             typeId = entity.typeId,
             picket = entity.picket,
-            severity = try { Severity.valueOf(entity.severity) } catch (e: Exception) { Severity.LOW },
-            status = try { DefectStatus.valueOf(entity.status) } catch (e: Exception) { DefectStatus.NEW },
+            severity = try {
+                Severity.valueOf(entity.severity)
+            } catch (e: Exception) {
+                Severity.LOW
+            },
+            status = try {
+                DefectStatus.valueOf(entity.status)
+            } catch (e: Exception) {
+                DefectStatus.NEW
+            },
             comment = entity.comment,
             detectedAt = entity.detectedAt,
-            photoUrl = entity.photoUrl
+            photoUrl = entity.photoUrl,
+            isSynced = entity.isSynced
         )
     }
 
-    // Domain (Приложение) - Entity (База данных Room)
+    // Domain (Приложение) -> Entity (Room)
     fun mapDomainToEntity(domain: Defect): DefectEntity {
         return DefectEntity(
             id = domain.id,
@@ -71,7 +92,7 @@ class DefectMapper @Inject constructor() {
             comment = domain.comment,
             detectedAt = domain.detectedAt,
             photoUrl = domain.photoUrl,
-            isSynced = false // по умолчанию новая запись не отправлена на сервер
+            isSynced = domain.isSynced
         )
     }
 }

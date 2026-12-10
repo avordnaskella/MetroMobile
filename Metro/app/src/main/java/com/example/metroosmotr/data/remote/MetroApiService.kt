@@ -1,17 +1,10 @@
 package com.example.metroosmotr.data.remote
 
-import com.example.metroosmotr.data.remote.dto.DefectDto
-import com.example.metroosmotr.data.remote.dto.DefectPageDto
-import com.example.metroosmotr.data.remote.dto.LoginRequestDto
-import com.example.metroosmotr.data.remote.dto.RefreshRequestDto
-import com.example.metroosmotr.data.remote.dto.TokenPairDto
-import com.example.metroosmotr.data.remote.dto.ReferenceResponse
-import com.example.metroosmotr.data.remote.dto.SectionDto
-import com.example.metroosmotr.data.remote.dto.DefectCategoryDto
-import com.example.metroosmotr.data.remote.dto.DefectTypeDto
+import com.example.metroosmotr.data.remote.dto.*
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface MetroApiService {
@@ -44,11 +37,21 @@ interface MetroApiService {
     // Справочники
 
     @GET("sections")
-    suspend fun getSections(): ReferenceResponse<SectionDto>
+    suspend fun getSections():
+            ReferenceResponse<SectionDto>
 
     @GET("defect-categories")
-    suspend fun getCategories(): ReferenceResponse<DefectCategoryDto>
+    suspend fun getCategories():
+            ReferenceResponse<DefectCategoryDto>
 
     @GET("defect-types")
-    suspend fun getTypes(): ReferenceResponse<DefectTypeDto>
+    suspend fun getTypes():
+            ReferenceResponse<DefectTypeDto>
+
+    // Анализ неисправности с помощью ИИ
+
+    @POST("defects/{defect_id}/ai-suggestion")
+    suspend fun getAiSuggestion(
+        @Path("defect_id") defectId: String
+    ): AiSuggestionDto
 }

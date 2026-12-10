@@ -10,7 +10,6 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.metroosmotr.data.local.UserPreferences
 import com.example.metroosmotr.data.worker.SyncWorker
-import com.example.metroosmotr.domain.model.DefectStatus
 import com.example.metroosmotr.domain.model.Severity
 import com.example.metroosmotr.domain.usecase.ObserveActiveShiftUseCase
 import com.example.metroosmotr.domain.usecase.ObserveDefectsUseCase
@@ -24,10 +23,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+
 /**
  * ViewModel для главного экрана приложения.
- * Управляет состоянием текущей смены, статистикой неисправностей
- * и запуском фоновой синхронизации.
+ * Управляет текущей сменой, статистикой неисправностей
+ * и фоновой синхронизацией.
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -39,26 +39,43 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<HomeUiState> =
+        _uiState.asStateFlow()
 
     private val _userRole = MutableStateFlow("WORKER")
-    val userRole: StateFlow<String> = _userRole.asStateFlow()
+    val userRole: StateFlow<String> =
+        _userRole.asStateFlow()
 
     init {
         loadCombinedData()
-        //startBackgroundSync()
+
         viewModelScope.launch {
-            prefs.userRole.collect { role -> _userRole.value = role }
+            prefs.userRole.collect { role ->
+                _userRole.value = role
+            }
         }
     }
 
     private fun loadCombinedData() {
         viewModelScope.launch {
-            combine(observeDefects(), observeActiveShift()) { defects, shift ->
+            combine(
+                observeDefects(),
+                observeActiveShift()
+            ) { defects, shift ->
+
+                // Считаем действительно неотправленные записи
+                val unsyncedCount = defects.count {
+                    !it.isSynced
+                }
+
+                val criticalCount = defects.count {
+                    it.severity == Severity.CRITICAL
+                }
+
                 if (shift == null) {
                     HomeUiState(
                         currentShift = "Смена не открыта",
-                        unsyncedCount = 0,
+                        unsyncedCount = unsyncedCount,
                         criticalCount = 0,
                         shiftTime = "--:--",
                         shiftTeam = 0
@@ -66,34 +83,72 @@ class HomeViewModel @Inject constructor(
                 } else {
                     HomeUiState(
                         currentShift = shift.sectionName,
-                        shiftTime = shift.startTime, // <-- Берем реальное время
-                        shiftTeam = shift.teamSize,  // <-- Берем размер бригады
-                        unsyncedCount = defects.count { it.status == DefectStatus.NEW },
-                        criticalCount = defects.count { it.severity == Severity.CRITICAL }
+                        shiftTime = shift.startTime,
+                        shiftTeam = shift.teamSize,
+                        unsyncedCount = unsyncedCount,
+                        criticalCount = criticalCount
                     )
                 }
-            }.collect { newState -> _uiState.value = newState }
+            }.collect { newState ->
+                _uiState.value = newState.copy(
+                    isLoading = _uiState.value.isLoading
+                )
+            }
         }
     }
 
-     fun startBackgroundSync() {
-        // В тестах WorkManager не инициализирован, поэтому пропускаем
+    fun startBackgroundSync() {
+
+        // В тестах WorkManager не инициализирован
         if (context.packageName == "com.example.metroosmotr.test") {
             return
         }
 
-        val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-        val syncRequest = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).setConstraints(constraints).build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork("sync_defects", ExistingPeriodicWorkPolicy.KEEP, syncRequest)
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        val syncRequest =
+            PeriodicWorkRequestBuilder<SyncWorker>(
+                15,
+                TimeUnit.MINUTES
+            )
+                .setConstraints(constraints)
+                .build()
+
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(
+                "sync_defects",
+                ExistingPeriodicWorkPolicy.KEEP,
+                syncRequest
+            )
     }
 
     fun triggerManualSync(onResult: (String) -> Unit) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
-            val result = syncPendingDefects()
-            if (result.isSuccess) onResult("✅ Синхронизация успешна!")
-            else onResult("❌ Ошибка: ${result.exceptionOrNull()?.message}")
-            _uiState.value = _uiState.value.copy(isLoading = false)
+
+            if (_uiState.value.isLoading) return@launch
+
+            _uiState.value = _uiState.value.copy(
+                isLoading = true
+            )
+
+            try {
+                val result = syncPendingDefects()
+
+                if (result.isSuccess) {
+                    onResult("Синхронизация успешно завершена")
+                } else {
+                    onResult(
+                        result.exceptionOrNull()?.message
+                            ?: "Не удалось выполнить синхронизацию"
+                    )
+                }
+            } finally {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false
+                )
+            }
         }
     }
 }
