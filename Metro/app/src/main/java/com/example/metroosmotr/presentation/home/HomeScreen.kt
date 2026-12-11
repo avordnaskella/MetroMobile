@@ -147,7 +147,7 @@ fun HomeScreen(
                     )
 
                     Text(
-                        "с ${uiState.shiftTime} · бригада ${uiState.shiftTeam} чел.",
+                        "с ${uiState.shiftTime}",
                         fontSize = 14.sp
                     )
                 }

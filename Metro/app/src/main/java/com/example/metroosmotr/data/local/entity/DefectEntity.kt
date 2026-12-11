@@ -1,28 +1,36 @@
 package com.example.metroosmotr.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Сущность базы данных для хранения неисправностей.
- * Представляет собой таблицу "defects" в локальной базе SQLite.
+ * Сущность неисправности в локальной базе данных Room.
  *
- * @property id Уникальный идентификатор (Primary Key).
+ * Обеспечивает хранение данных неисправности на устройстве
+ * и учёт состояния её синхронизации с сервером.
+ *
+ * @property id Уникальный идентификатор неисправности.
  * @property sectionId Идентификатор участка.
  * @property trackId Идентификатор пути.
- * @property categoryId Категория объекта.
- * @property typeId Тип неисправности.
- * @property picket Пикет в метрах.
- * @property severity Уровень опасности (строка).
- * @property status Статус обработки (строка).
+ * @property categoryId Идентификатор категории объекта.
+ * @property typeId Идентификатор типа неисправности.
+ * @property picket Расстояние от начала участка в метрах.
+ * @property severity Уровень опасности неисправности.
+ * @property status Текущий статус обработки.
  * @property comment Текстовый комментарий.
- * @property detectedAt Время обнаружения.
- * @property photoUrl Путь к фото.
- * @property isSynced Флаг: true - отправлено на сервер, false - ожидает отправки.
+ * @property detectedAt Дата и время обнаружения.
+ * @property photoUrl Ссылка на локальную или серверную фотографию.
+ * @property isSynced Признак завершения синхронизации.
+ * @property shiftId Идентификатор серверной смены.
+ * @property isUploaded Признак создания записи на сервере.
  */
 @Entity(tableName = "defects")
 data class DefectEntity(
-    @PrimaryKey val id: String,
+
+    @PrimaryKey
+    val id: String,
+
     val sectionId: String,
     val trackId: String,
     val categoryId: Int,
@@ -33,5 +41,15 @@ data class DefectEntity(
     val comment: String?,
     val detectedAt: String,
     val photoUrl: String?,
-    val isSynced: Boolean = false // флаг: отправлено на сервер или нет
+
+    val isSynced: Boolean = false,
+
+    // Для старых записей идентификатор смены
+    // может отсутствовать.
+    val shiftId: String? = null,
+
+    // Позволяет повторно отправлять фотографию
+    // без повторного создания неисправности.
+    @ColumnInfo(defaultValue = "0")
+    val isUploaded: Boolean = false
 )
