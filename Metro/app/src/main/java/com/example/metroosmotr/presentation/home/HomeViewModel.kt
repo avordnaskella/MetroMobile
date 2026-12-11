@@ -9,11 +9,11 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.metroosmotr.data.local.UserPreferences
+import com.example.metroosmotr.data.worker.SyncWorker
 import com.example.metroosmotr.domain.model.Severity
 import com.example.metroosmotr.domain.usecase.ObserveActiveShiftUseCase
 import com.example.metroosmotr.domain.usecase.ObserveDefectsUseCase
 import com.example.metroosmotr.domain.usecase.SyncPendingDefectsUseCase
-import com.example.metroosmotr.data.worker.SyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -35,6 +35,9 @@ import javax.inject.Inject
  * Количество неотправленных неисправностей определяется
  * по фактическому состоянию синхронизации, а не по
  * статусу обработки неисправности.
+ *
+ * После ручной синхронизации отображает подробный
+ * отчёт о количестве отправленных и оставшихся записей.
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -47,12 +50,16 @@ class HomeViewModel @Inject constructor(
 
     // --- СОСТОЯНИЕ ГЛАВНОГО ЭКРАНА ---
 
-    private val _uiState = MutableStateFlow(HomeUiState())
+    private val _uiState =
+        MutableStateFlow(HomeUiState())
+
     val uiState = _uiState.asStateFlow()
 
     // --- РОЛЬ ПОЛЬЗОВАТЕЛЯ ---
 
-    private val _userRole = MutableStateFlow("WORKER")
+    private val _userRole =
+        MutableStateFlow("WORKER")
+
     val userRole = _userRole.asStateFlow()
 
     init {
@@ -108,6 +115,7 @@ class HomeViewModel @Inject constructor(
                 // Учитываем все записи, синхронизация
                 // которых ещё не завершена.
                 val unsyncedCount = defects.count {
+
                     !it.isSynced
                 }
 
@@ -115,6 +123,7 @@ class HomeViewModel @Inject constructor(
                 val shiftDefects = if (shift != null) {
 
                     defects.filter {
+
                         it.shiftId == shift.id
                     }
 
@@ -126,6 +135,7 @@ class HomeViewModel @Inject constructor(
                 // Рассчитываем количество критических
                 // неисправностей текущей смены.
                 val criticalCount = shiftDefects.count {
+
                     it.severity == Severity.CRITICAL
                 }
 
@@ -215,8 +225,12 @@ class HomeViewModel @Inject constructor(
      * Предотвращает повторное нажатие кнопки
      * во время выполнения текущей операции.
      *
-     * После завершения передаёт сообщение о результате
-     * в пользовательский интерфейс.
+     * Получает подробный отчёт о синхронизации,
+     * содержащий количество отправленных записей,
+     * оставшихся неисправностей и ошибок отправки.
+     *
+     * Счётчик главного экрана автоматически
+     * обновляется при изменении данных в Room.
      *
      * @param onComplete Действие для отображения результата.
      */
@@ -229,6 +243,7 @@ class HomeViewModel @Inject constructor(
 
         // Отображаем индикатор загрузки.
         _uiState.update {
+
             it.copy(isLoading = true)
         }
 
@@ -236,27 +251,17 @@ class HomeViewModel @Inject constructor(
 
             try {
 
-                // Отправляем накопленные неисправности
-                // и прикреплённые фотографии.
-                val result = syncPendingDefects()
+                // Выполняем синхронизацию и получаем
+                // подробный отчёт о её результате.
+                val report = syncPendingDefects
+                    .syncWithReport()
+                    .getOrThrow()
 
-                if (result.isSuccess) {
-
-                    onComplete(
-                        "Синхронизация успешно завершена"
-                    )
-
-                } else {
-
-                    // При частичной синхронизации
-                    // отображаем фактический результат.
-                    val message = result
-                        .exceptionOrNull()
-                        ?.message
-                        ?: "Не удалось выполнить синхронизацию"
-
-                    onComplete(message)
-                }
+                // Отображаем фактическое количество
+                // отправленных и оставшихся записей.
+                onComplete(
+                    report.toUserMessage()
+                )
 
             } catch (e: CancellationException) {
 
@@ -265,6 +270,8 @@ class HomeViewModel @Inject constructor(
 
             } catch (e: Exception) {
 
+                // Отображаем сообщение при невозможности
+                // выполнить синхронизацию.
                 onComplete(
                     e.message
                         ?: "Ошибка синхронизации"
@@ -275,6 +282,7 @@ class HomeViewModel @Inject constructor(
                 // Сбрасываем состояние загрузки
                 // независимо от результата операции.
                 _uiState.update {
+
                     it.copy(isLoading = false)
                 }
             }

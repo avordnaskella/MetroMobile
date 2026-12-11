@@ -2,137 +2,242 @@ package com.example.metroosmotr.domain.usecase
 
 import com.example.metroosmotr.domain.repository.DefectSyncSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Результат синхронизации локальных неисправностей.
+ *
+ * Содержит статистику отправленных записей,
+ * оставшихся неисправностей и возникших ошибок.
+ *
+ * @property sentCount Количество успешно отправленных записей.
+ * @property remainingCount Общее количество неотправленных записей.
+ * @property legacyCount Количество старых записей без серверной смены.
+ * @property failedCount Количество ошибок отправки.
+ * @property firstError Причина первой ошибки синхронизации.
+ */
+data class SyncReport(
+    val sentCount: Int = 0,
+    val remainingCount: Int = 0,
+    val legacyCount: Int = 0,
+    val failedCount: Int = 0,
+    val firstError: String? = null
+) {
+
+    /**
+     * Формирует сообщение о результате синхронизации
+     * для отображения в пользовательском интерфейсе.
+     *
+     * @return Текстовое сообщение о результате отправки.
+     */
+    fun toUserMessage(): String {
+
+        return buildString {
+
+            append("Отправлено: $sentCount.")
+            append(" Осталось: $remainingCount.")
+
+            if (legacyCount > 0) {
+
+                append(" Без смены: $legacyCount.")
+            }
+
+            if (failedCount > 0) {
+
+                append(" Ошибок отправки: $failedCount.")
+            }
+
+            firstError?.let {
+
+                append(" Причина: $it.")
+            }
+        }
+    }
+}
 
 /**
  * Сценарий синхронизации локальных неисправностей.
  *
- * Отправляет на сервер все записи, ожидающие синхронизации.
+ * Отправляет на сервер записи, ожидающие синхронизации,
+ * включая прикреплённые фотографии.
  *
  * Ошибка отправки одной неисправности не препятствует
  * обработке остальных записей.
  *
- * Неисправности, которые не удалось отправить,
- * остаются в локальной базе для последующей обработки.
+ * Старые записи без серверной смены сохраняются
+ * в локальной базе и не отправляются автоматически.
+ *
+ * Поддерживает ручную и периодическую фоновую
+ * синхронизацию через WorkManager.
  */
+@Singleton
 class SyncPendingDefectsUseCase @Inject constructor(
     private val syncSource: DefectSyncSource
 ) {
 
     /**
+     * Общая блокировка синхронизации.
+     *
+     * Предотвращает одновременное выполнение ручной
+     * и фоновой отправки неисправностей.
+     */
+    private val syncMutex = Mutex()
+
+    /**
      * Выполняет синхронизацию накопленных неисправностей.
      *
-     * @return Успешный результат, если все записи отправлены,
-     * либо ошибка с информацией о результате синхронизации.
+     * Сохраняет совместимость с существующим SyncWorker.
+     *
+     * Старые записи без смены не считаются сетевой
+     * ошибкой и не требуют автоматической повторной
+     * попытки отправки.
+     *
+     * @return Результат выполнения синхронизации.
      */
     suspend operator fun invoke(): Result<Unit> {
 
         return try {
 
-            // Получаем записи, ожидающие отправки.
-            val pendingDefects =
-                syncSource.getUnsyncedDefects()
+            val report = syncWithReport().getOrThrow()
 
-            if (pendingDefects.isEmpty()) {
-                return Result.success(Unit)
-            }
+            if (report.failedCount > 0) {
 
-            var successCount = 0
-            var failedCount = 0
-            var legacyCount = 0
-
-            var firstError: String? = null
-
-            // Обрабатываем каждую неисправность отдельно.
-            for (defect in pendingDefects) {
-
-                // Старые записи без серверной смены
-                // сохраняем, но автоматически не отправляем.
-                if (
-                    defect.shiftId.isNullOrBlank() &&
-                    !defect.isUploaded
-                ) {
-
-                    legacyCount++
-
-                    continue
-                }
-
-                try {
-
-                    // Репозиторий самостоятельно выполняет
-                    // регистрацию, загрузку фотографии
-                    // и сохранение состояния синхронизации.
-                    val syncedDefect =
-                        syncSource.pushToServer(defect)
-
-                    check(syncedDefect.isSynced) {
-                        "Синхронизация записи не завершена"
-                    }
-
-                    successCount++
-
-                } catch (e: CancellationException) {
-
-                    // Не перехватываем отмену корутины.
-                    throw e
-
-                } catch (e: Exception) {
-
-                    failedCount++
-
-                    if (firstError == null) {
-
-                        firstError = getErrorMessage(e)
-                    }
-                }
-            }
-
-            // Формируем итоговый результат.
-            if (failedCount == 0 && legacyCount == 0) {
-
-                Result.success(Unit)
+                Result.failure(
+                    IllegalStateException(
+                        report.toUserMessage()
+                    )
+                )
 
             } else {
 
-                val message = buildString {
-
-                    append("Отправлено: $successCount.")
-
-                    if (failedCount > 0) {
-
-                        append(" Не отправлено: $failedCount.")
-                    }
-
-                    if (legacyCount > 0) {
-
-                        append(" Старых записей без смены: ")
-                        append("$legacyCount.")
-                    }
-
-                    firstError?.let {
-
-                        append(" Причина: $it")
-                    }
-                }
-
-                Result.failure(
-                    IllegalStateException(message)
-                )
+                Result.success(Unit)
             }
 
         } catch (e: CancellationException) {
 
+            // Не перехватываем отмену корутины.
             throw e
 
         } catch (e: Exception) {
 
-            Result.failure(
-                IllegalStateException(
-                    getErrorMessage(e),
-                    e
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Выполняет синхронизацию с подробным отчётом.
+     *
+     * Используется главным экраном для отображения
+     * фактического количества отправленных
+     * и оставшихся неисправностей.
+     *
+     * После завершения отправки повторно получает
+     * неотправленные записи из локальной базы.
+     *
+     * @return Подробный результат синхронизации.
+     */
+    suspend fun syncWithReport(): Result<SyncReport> {
+
+        return syncMutex.withLock {
+
+            try {
+
+                // Получаем записи, ожидающие отправки.
+                val pendingDefects =
+                    syncSource.getUnsyncedDefects()
+
+                var successCount = 0
+                var failedCount = 0
+
+                var firstError: String? = null
+
+                // Обрабатываем каждую неисправность отдельно.
+                for (defect in pendingDefects) {
+
+                    // Старые записи без серверной смены
+                    // сохраняем, но не отправляем автоматически.
+                    if (
+                        defect.shiftId.isNullOrBlank() &&
+                        !defect.isUploaded
+                    ) {
+
+                        continue
+                    }
+
+                    try {
+
+                        // Репозиторий выполняет регистрацию
+                        // неисправности, загрузку фотографии
+                        // и сохранение состояния синхронизации.
+                        val syncedDefect =
+                            syncSource.pushToServer(defect)
+
+                        // Проверяем завершённость отправки.
+                        check(syncedDefect.isSynced) {
+
+                            "Синхронизация записи не завершена"
+                        }
+
+                        successCount++
+
+                    } catch (e: CancellationException) {
+
+                        throw e
+
+                    } catch (e: Exception) {
+
+                        // Ошибка одной записи не останавливает
+                        // синхронизацию остальных неисправностей.
+                        failedCount++
+
+                        if (firstError == null) {
+
+                            firstError = getErrorMessage(e)
+                        }
+                    }
+                }
+
+                // Повторно получаем данные из Room.
+                // Не вычисляем остаток простым вычитанием,
+                // поскольку состояние базы могло измениться.
+                val remainingDefects =
+                    syncSource.getUnsyncedDefects()
+
+                // Определяем количество старых записей,
+                // которые не привязаны к серверной смене.
+                val legacyCount = remainingDefects.count {
+
+                    it.shiftId.isNullOrBlank() &&
+                            !it.isUploaded
+                }
+
+                // Формируем итоговый отчёт синхронизации.
+                Result.success(
+                    SyncReport(
+                        sentCount = successCount,
+                        remainingCount = remainingDefects.size,
+                        legacyCount = legacyCount,
+                        failedCount = failedCount,
+                        firstError = firstError
+                    )
                 )
-            )
+
+            } catch (e: CancellationException) {
+
+                throw e
+
+            } catch (e: Exception) {
+
+                Result.failure(
+                    IllegalStateException(
+                        getErrorMessage(e),
+                        e
+                    )
+                )
+            }
         }
     }
 
@@ -187,7 +292,8 @@ class SyncPendingDefectsUseCase @Inject constructor(
             is IllegalArgumentException ->
                 error.message ?: "Некорректные данные"
 
-            else -> "Не удалось выполнить синхронизацию"
+            else ->
+                "Не удалось выполнить синхронизацию"
         }
     }
 }

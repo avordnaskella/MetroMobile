@@ -4,22 +4,25 @@ import com.example.metroosmotr.data.remote.MetroApiService
 import com.example.metroosmotr.domain.model.AiSuggestion
 import com.example.metroosmotr.domain.repository.AiRepository
 import kotlinx.coroutines.CancellationException
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
 import javax.inject.Inject
 
 /**
- * Репозиторий анализа неисправностей с помощью ИИ.
+ * Реализация репозитория искусственного интеллекта.
  *
- * Выполняет запрос к серверному API приложения.
+ * Выполняет запрос анализа неисправности через
+ * серверный API приложения «МетроОсмотр».
  *
- * Не обращается напрямую к внешним сервисам ИИ
- * и не хранит ключи доступа к ним на устройстве.
+ * Преобразует серверную рекомендацию в доменную модель
+ * и обрабатывает ошибки сетевого взаимодействия.
  *
- * Результат анализа носит рекомендательный характер
- * и не изменяет данные неисправности автоматически.
+ * Рекомендации ИИ не изменяют данные неисправности
+ * автоматически.
  */
 class AiRepositoryImpl @Inject constructor(
     private val api: MetroApiService
@@ -28,88 +31,106 @@ class AiRepositoryImpl @Inject constructor(
     /**
      * Получает рекомендацию искусственного интеллекта.
      *
-     * Для выполнения анализа неисправность должна
-     * быть зарегистрирована на сервере и иметь
-     * загруженную фотографию.
+     * Анализ выполняется на сервере. Приложение передаёт
+     * только идентификатор зарегистрированной неисправности.
      *
      * @param defectId Идентификатор неисправности.
-     * @return Результат анализа неисправности.
+     * @return Рекомендация искусственного интеллекта.
      */
     override suspend fun getSuggestion(
         defectId: String
     ): AiSuggestion {
 
-        return try {
+        try {
 
-            val dto = api.getAiSuggestion(defectId)
+            // Запрашиваем анализ неисправности.
+            val response = api.getAiSuggestion(defectId)
 
             // Преобразуем серверный ответ
             // в доменную модель рекомендации.
-            AiSuggestion(
-                typeId = dto.typeId,
-                categoryId = dto.categoryId,
-                severity = dto.severity,
-                summary = dto.summary,
-                confidence = dto.confidence,
-                source = dto.source
+            return AiSuggestion(
+                typeId = response.typeId,
+                categoryId = response.categoryId,
+                severity = response.severity,
+                summary = response.summary,
+                confidence = response.confidence,
+                source = response.source
             )
 
         } catch (e: CancellationException) {
 
+            // Не перехватываем отмену корутины.
             throw e
 
         } catch (e: HttpException) {
 
-            // Получаем код прикладной ошибки сервера.
-            val serverErrorCode = readServerErrorCode(e)
+            // Получаем код серверной ошибки.
+            val errorCode = extractErrorCode(e)
 
-            val message = when {
+            // Формируем понятное пользователю сообщение.
+            val message = when (e.code()) {
 
-                serverErrorCode == "PHOTO_REQUIRED" ->
-
-                    "Для анализа необходимо прикрепить " +
-                            "фотографию неисправности и " +
-                            "выполнить синхронизацию."
-
-                e.code() == 400 || e.code() == 422 ->
+                400, 422 -> {
 
                     "Сервер не смог обработать " +
                             "данные неисправности."
+                }
 
-                e.code() == 401 ->
+                401 -> {
 
                     "Сессия истекла. " +
                             "Войдите в приложение снова."
+                }
 
-                e.code() == 403 ->
+                403 -> {
 
                     "У вас нет доступа к анализу " +
                             "этой неисправности."
+                }
 
-                e.code() == 404 ->
+                404 -> {
 
                     "Неисправность не найдена на сервере. " +
-                            "Сначала выполните синхронизацию."
+                            "Проверьте синхронизацию."
+                }
 
-                e.code() == 409 ->
+                409 -> {
 
-                    "Анализ пока недоступен. " +
-                            "Проверьте состояние синхронизации."
+                    if (errorCode == "PHOTO_REQUIRED") {
 
-                e.code() == 429 ->
+                        // Сервер может не распознавать
+                        // даже ранее загруженную фотографию.
+                        "Сервис ИИ не смог получить " +
+                                "фотографию неисправности. " +
+                                "Если фотография уже " +
+                                "синхронизирована, обратитесь " +
+                                "к администратору."
+
+                    } else {
+
+                        "Сервер не может выполнить анализ " +
+                                "в текущем состоянии " +
+                                "неисправности."
+                    }
+                }
+
+                429 -> {
 
                     "Слишком много запросов. " +
                             "Попробуйте позже."
+                }
 
-                e.code() in 500..599 ->
+                in 500..599 -> {
 
                     "Сервис анализа временно недоступен. " +
                             "Попробуйте позже."
+                }
 
-                else ->
+                else -> {
 
                     "Не удалось выполнить анализ. " +
                             "Попробуйте ещё раз."
+                }
             }
 
             throw IllegalStateException(message, e)
@@ -133,36 +154,35 @@ class AiRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Извлекает прикладной код ошибки из ответа сервера.
+     * Извлекает внутренний код ошибки из ответа сервера.
      *
-     * Ожидаемая структура ответа:
-     * error → code.
+     * Используется для различения ошибок,
+     * имеющих одинаковый HTTP-статус.
      *
-     * Например, PHOTO_REQUIRED означает отсутствие
-     * загруженной фотографии неисправности.
-     *
-     * Содержимое ответа не записывается в Logcat,
-     * чтобы избежать вывода потенциально
-     * конфиденциальных данных.
+     * Если ответ не содержит ожидаемую структуру JSON,
+     * возвращает null.
      *
      * @param exception Исключение HTTP-запроса.
-     * @return Код серверной ошибки или null.
+     * @return Внутренний код серверной ошибки.
      */
-    private fun readServerErrorCode(
+    private fun extractErrorCode(
         exception: HttpException
     ): String? {
 
         return try {
 
-            val responseBody = exception.response()
+            val responseBody = exception
+                .response()
                 ?.errorBody()
                 ?.string()
                 ?: return null
 
-            JSONObject(responseBody)
-                .optJSONObject("error")
-                ?.optString("code")
-                ?.takeIf { it.isNotBlank() }
+            Json.parseToJsonElement(responseBody)
+                .jsonObject["error"]
+                ?.jsonObject
+                ?.get("code")
+                ?.jsonPrimitive
+                ?.content
 
         } catch (e: Exception) {
 
