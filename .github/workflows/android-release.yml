@@ -1,0 +1,138 @@
+name: Android Release
+
+# Автоматическая публикация релиза при создании тега версии.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and Publish Signed APK
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: Metro
+
+    steps:
+      # Получение исходного кода проекта.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Настройка Java для Gradle.
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # Настройка Android SDK.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      # Установка компонентов Android SDK.
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+
+      # Настройка кэширования Gradle.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Разрешение запуска Gradle Wrapper.
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      # Запуск модульных тестов перед публикацией.
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      # Создание релизной сборки с R8.
+      - name: Build release APK
+        run: ./gradlew :app:assembleRelease
+
+      # Восстановление ключа и подписание APK.
+      - name: Sign release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          KEYSTORE_PATH="$RUNNER_TEMP/metroosmotr-release.jks"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+
+          # Удаление временного ключа после завершения операции.
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          umask 077
+
+          # Восстановление файла ключа из GitHub Secrets.
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+
+          mkdir -p release
+
+          # Выравнивание APK перед подписанием.
+          "$BUILD_TOOLS/zipalign" -P 16 -f -v 4 \
+            "$UNSIGNED_APK" \
+            "$RUNNER_TEMP/app-release-aligned.apk"
+
+          # Подписание APK существующим ключом приложения.
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_PATH" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out release/MetroOsmotr.apk \
+            "$RUNNER_TEMP/app-release-aligned.apk"
+
+      # Проверка цифровой подписи APK.
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" \
+            verify --verbose --print-certs \
+            release/MetroOsmotr.apk
+
+      # Сохранение подписанного APK.
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MetroOsmotr-signed-apk
+          path: Metro/release/MetroOsmotr.apk
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: release
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      # Получение подписанного APK.
+      - name: Download signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MetroOsmotr-signed-apk
+          path: release
+
+      # Автоматическая публикация релиза на GitHub.
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release/MetroOsmotr.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "MetroOsmotr $GITHUB_REF_NAME" \
+            --generate-notes
