@@ -133,7 +133,7 @@ class LoginViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            "У пользователя нет выбранной роли",
+            "У пользователя нет выбранной роли или она выбрана неправильно",
             viewModel.error.value
         )
 

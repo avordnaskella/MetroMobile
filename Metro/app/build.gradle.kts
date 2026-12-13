@@ -26,6 +26,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Измерение покрытия модульными тестами.
+            enableUnitTestCoverage = true
+        }
+
         release {
             optimization {
                 enable = false
@@ -38,6 +43,10 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    // Настройка инструмента измерения покрытия кода
+    testCoverage {
+        jacocoVersion = "0.8.16"
     }
 }
 
@@ -87,4 +96,7 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.test.manifest)
     androidTestImplementation(libs.androidx.ui.test.junit4)
+
+    // MockK для инструментальных UI-тестов
+    androidTestImplementation("io.mockk:mockk-android:1.13.8")
 }
