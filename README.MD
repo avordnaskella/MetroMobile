@@ -1,5 +1,8 @@
 # МетроОсмотр (MetroOsmotr)
 
+[![Android CI](https://github.com/avordnaskella/MetroMobile/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/avordnaskella/MetroMobile/actions/workflows/android-ci.yml)
+[![Coverage](https://raw.githubusercontent.com/avordnaskella/MetroMobile/badges/coverage.svg)](https://github.com/avordnaskella/MetroMobile/actions/workflows/android-ci.yml)
+
 Мобильное приложение для сотрудников метрополитена (монтёров, бригадиров и диспетчеров) для фиксации неисправностей путей и конструкций тоннеля.
 
 ## Структура проекта
