@@ -1,0 +1,85 @@
+name: Android CI
+
+# Автоматический запуск проверки при изменениях
+# в основной ветке и при создании Pull Request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and Unit Tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: Metro
+
+    steps:
+      # Получение исходного кода проекта.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Настройка Java для запуска Gradle.
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # Настройка Android SDK.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      # Установка необходимых компонентов SDK.
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;36.0.0"
+
+      # Настройка кэширования Gradle.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Разрешение запуска Gradle Wrapper в Linux.
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      # Запуск модульных тестов.
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      # Формирование отчёта покрытия JaCoCo.
+      - name: Generate coverage report
+        run: ./gradlew :app:createDebugUnitTestCoverageReport
+
+      # Проверка релизной сборки с R8.
+      - name: Build release APK
+        run: ./gradlew :app:assembleRelease
+
+      # Сохранение результатов модульных тестов.
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: Metro/app/build/test-results/testDebugUnitTest/
+
+      # Сохранение отчёта покрытия кода.
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: Metro/app/build/reports/coverage/test/debug/
+
+      # Сохранение APK для проверки сборки.
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-unsigned-apk
+          path: Metro/app/build/outputs/apk/release/*.apk
