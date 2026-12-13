@@ -44,6 +44,15 @@ android {
     buildFeatures {
         compose = true
     }
+    // Устранение конфликтов ресурсов библиотек при сборке APK
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/LICENSE.md",
+                "META-INF/LICENSE-notice.md"
+            )
+        }
+    }
     // Настройка инструмента измерения покрытия кода
     testCoverage {
         jacocoVersion = "0.8.16"
