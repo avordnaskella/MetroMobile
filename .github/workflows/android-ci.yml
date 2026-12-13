@@ -33,9 +33,11 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      # Настройка Android SDK.
+      # Настройка Android SDK без устаревших пакетов.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       # Установка необходимых компонентов SDK.
       - name: Install Android SDK packages
